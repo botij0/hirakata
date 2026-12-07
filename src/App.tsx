@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Header, Page } from './components/ArcadeLayout';
-import { advance, answer, newRound, selectDeck, xpPerHit } from './game';
+import { advance, answer, newRound, selectPractice, xpPerHit } from './game';
 import type { Answer } from './game';
 import { loadGame, saveGame } from './gameStorage';
-import type { Deck, Script } from './kana';
+import type { Batch, Deck, Script } from './kana';
 import { Practice } from './pages/Practice';
 import { KanaChart } from './pages/KanaChart';
 import { Progress } from './pages/Progress';
@@ -34,12 +34,16 @@ export function App() {
 
   function restart(reviewMissed: boolean) {
     const { round } = game;
-    const review = reviewMissed ? round.questions.filter((q, i) => q.romaji !== round.answers[i]) : null;
-    setGame({ ...game, round: newRound(round.deck, review) });
+    const review = reviewMissed ? round.questions.filter((q, i) => q.romaji !== round.answers[i]) : undefined;
+    setGame({ ...game, round: newRound({ deck: round.deck, batch: round.batch, review }) });
   }
 
   function chooseDeck(deck: Deck) {
-    setGame(selectDeck(game, deck));
+    setGame(selectPractice(game, { deck, batch: game.round.batch ?? 'all' }));
+  }
+
+  function chooseBatch(batch: Batch) {
+    setGame(selectPractice(game, { deck: game.round.deck, batch }));
   }
 
   function practiceScript(script: Script) {
@@ -54,7 +58,7 @@ export function App() {
         <Route path="/practice" element={
           <Page page="practice">
             <Practice round={game.round} onAnswer={submitAnswer} onAdvance={() => setGame(advance)}
-              onRestart={restart} onSelectDeck={chooseDeck} />
+              onRestart={restart} onSelectDeck={chooseDeck} onSelectBatch={chooseBatch} />
           </Page>
         } />
         <Route path="/chart" element={

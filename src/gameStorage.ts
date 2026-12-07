@@ -1,6 +1,6 @@
-import { createGame } from './game';
+import { createGame, roundKey } from './game';
 import type { Game, Question, Round } from './game';
-import { bySound, deckIds, scripts } from './kana';
+import { batches, bySound, deckIds, isBatch, scripts } from './kana';
 import type { Deck } from './kana';
 
 const key = 'kana-arcade-v1';
@@ -29,10 +29,13 @@ function isQuestion(value: unknown): value is Question {
 
 function isRound(value: unknown): value is Round {
   if (!isRecord(value) || !isDeck(value.deck) || !Array.isArray(value.questions)
+    || (value.batch !== undefined && !isBatch(value.batch))
     || !value.questions.every(isQuestion) || !isCount(value.index) || value.index >= value.questions.length
     || !Array.isArray(value.answers) || typeof value.complete !== 'boolean') return false;
 
-  const { answers, complete, index, questions } = value;
+  const { answers, batch, complete, index, questions } = value;
+  const pool = batches[batch ?? 'all'].kana;
+  if (!questions.every(question => pool.some(item => item.romaji === question.romaji))) return false;
   return (answers.length === index || answers.length === index + 1)
     && (!complete || answers.length === questions.length)
     && answers.every((answer: unknown, i) => answer === null
@@ -50,8 +53,8 @@ function isRoundResult(value: unknown): value is Game['history'][number] {
     && isCount(value.correct) && isCount(value.date);
 }
 
-function isSavedRound([deck, round]: [string, unknown]): boolean {
-  return isDeck(deck) && isRound(round) && round.deck === deck;
+function isSavedRound([key, round]: [string, unknown]): boolean {
+  return isRound(round) && roundKey(round) === key;
 }
 
 function isGame(value: unknown): value is Game {

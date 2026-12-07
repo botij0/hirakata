@@ -13,13 +13,13 @@
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 290px; min-height: 100vh; background-image: radial-gradient(var(--dots) .8px, transparent .9px); background-size: 15px 15px; }
-button, input { font: inherit; }
+button, input, select { font: inherit; }
 button, a { -webkit-tap-highlight-color: transparent; }
 button { cursor: pointer; color: inherit; }
 button:disabled { cursor: default; }
 button, a, input { touch-action: manipulation; }
 a { color: inherit; text-decoration: none; }
-button:focus-visible, a:focus-visible, input:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
+button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px; }
 svg { flex-shrink: 0; vertical-align: middle; }
 h1, h2, h3, p { margin: 0; }
 button { background: var(--control); }
@@ -101,6 +101,11 @@ aside { display: grid; gap: 18px; }
 .deck-details { display: grid; gap: 2px; }
 .deck-details strong { font: 750 16px/1.12 var(--display); letter-spacing: -.25px; }
 .deck-details small { color: var(--muted); font-size: 12px; }
+.batch-field { display: grid; gap: 7px; margin-top: 16px; font-size: 14px; font-weight: 650; }
+.batch-control { position: relative; }
+.batch-control select { appearance: none; width: 100%; min-height: 44px; padding: 8px 32px 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--control); color: var(--text); cursor: pointer; }
+.batch-control select:hover { border-color: var(--accent-border); }
+.batch-control svg { position: absolute; top: 50%; right: 12px; transform: translateY(-50%); pointer-events: none; color: var(--secondary); }
 .radio { width: 16px; height: 16px; margin-left: auto; border: 1.5px solid var(--line); border-radius: 50%; display: grid; place-items: center; }
 [aria-pressed="true"] .radio { border-color: var(--accent-button); background: var(--accent-button); color: var(--accent-button-label); }
 .stats-panel { padding-bottom: 18px; }
@@ -260,7 +265,7 @@ dialog .primary-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
 @media (prefers-reduced-motion: no-preference) {
-  :root, .topbar, nav a, button, .xp-badge, .panel, .character-board, .corner,
+  :root, .topbar, nav a, button, select, .xp-badge, .panel, .character-board, .corner,
   .script-label, .character, .prompt, .round-track i, .answer kbd, .quiz-footer,
   .deck-symbol, .radio, .stat-icon, .summary-icon, .switcher, .chart-search,
   .empty-tile, dialog, dialog::backdrop, .pair > div, .history-glyph {

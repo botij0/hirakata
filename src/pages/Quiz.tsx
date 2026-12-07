@@ -61,6 +61,7 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
+      if (event.target instanceof HTMLSelectElement) return;
       if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
       if (!answered && /^[1-4]$/.test(event.key)) {
         event.preventDefault();

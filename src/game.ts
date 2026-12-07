@@ -1,5 +1,5 @@
-import { getGlyph, kana, scripts } from './kana';
-import type { Deck, Script } from './kana';
+import { batches, getGlyph, kana, scripts } from './kana';
+import type { Batch, Deck, Kana, Script } from './kana';
 
 export const xpPerHit = 10;
 
@@ -9,6 +9,7 @@ export type Question = Card & { options: string[] };
 
 export interface Round {
   deck: Deck;
+  batch?: Batch;
   questions: Question[];
   answers: Answer[];
   index: number;
@@ -30,13 +31,15 @@ interface RoundResult {
   date: number;
 }
 
+type RoundKey = Deck | `${Deck}:${Exclude<Batch, 'all'>}`;
+
 export interface Game {
   version: 1;
   sound: boolean;
   round: Round;
   stats: Stats;
   history: RoundResult[];
-  savedRounds?: Partial<Record<Deck, Round>>;
+  savedRounds?: Partial<Record<RoundKey, Round>>;
 }
 
 function shuffled<T>(items: readonly T[]): T[] {
@@ -48,30 +51,47 @@ function shuffled<T>(items: readonly T[]): T[] {
   return values;
 }
 
-function makeQuestion({ romaji, script }: Card): Question {
-  const distractors = shuffled(kana.filter(k => k.romaji !== romaji)).slice(0, 3);
-  return { romaji, script, options: shuffled([romaji, ...distractors.map(k => k.romaji)]) };
+function makeQuestion({ romaji, script }: Card, pool: Kana[]): Question {
+  const distractors = shuffled(pool.filter(item => item.romaji !== romaji)).slice(0, 3);
+  if (distractors.length < 3) {
+    const otherSounds = kana.filter(item => !pool.includes(item));
+    distractors.push(...shuffled(otherSounds).slice(0, 3 - distractors.length));
+  }
+  return { romaji, script, options: shuffled([romaji, ...distractors.map(item => item.romaji)]) };
 }
 
-export function newRound(deck: Deck, review: Card[] | null = null, first = false): Round {
+interface RoundOptions {
+  deck: Deck;
+  batch?: Batch;
+  review?: Card[];
+  first?: boolean;
+}
+
+export function newRound({ deck, batch = 'all', review, first = false }: RoundOptions): Round {
+  const pool = batches[batch].kana;
   let selection: Card[];
   if (review) {
     selection = review;
-  } else if (deck === 'mixed') {
-    const mixedScripts = shuffled(scripts.flatMap(script => Array.from({ length: 5 }, () => script)));
-    selection = shuffled(kana).slice(0, 10).map(({ romaji }, i) => ({ romaji, script: mixedScripts[i] }));
-  } else {
-    const sounds = first ? [kana[0], ...shuffled(kana.slice(1))] : shuffled(kana);
+  } else if (deck !== 'mixed') {
+    const sounds = first ? [pool[0], ...shuffled(pool.slice(1))] : shuffled(pool);
     selection = sounds.slice(0, 10).map(({ romaji }) => ({ romaji, script: deck }));
+  } else if (batch === 'all') {
+    const mixedScripts = shuffled(scripts.flatMap(script => Array.from({ length: 5 }, () => script)));
+    selection = shuffled(pool).slice(0, 10).map(({ romaji }, i) => ({ romaji, script: mixedScripts[i] }));
+  } else {
+    selection = shuffled(scripts.flatMap(script => pool.map(({ romaji }) => ({ romaji, script }))));
   }
-  return { deck, questions: selection.map(makeQuestion), answers: [], index: 0, complete: false };
+  return {
+    deck, batch, questions: selection.map(card => makeQuestion(card, pool)),
+    answers: [], index: 0, complete: false,
+  };
 }
 
 export function createGame(): Game {
   return {
     version: 1,
     sound: true,
-    round: newRound('hiragana', null, true),
+    round: newRound({ deck: 'hiragana', first: true }),
     stats: { answered: 0, correct: 0, bestStreak: 0, rounds: 0, characters: {} },
     history: [],
   };
@@ -87,11 +107,18 @@ export function roundStats(round: Round) {
   return { streak, correct, best };
 }
 
-export function selectDeck(game: Game, deck: Deck): Game {
-  if (game.round.deck === deck) return game;
-  const savedRounds = { ...game.savedRounds, [game.round.deck]: game.round };
-  const round = savedRounds[deck] ?? newRound(deck);
-  delete savedRounds[deck];
+export function roundKey({ deck, batch = 'all' }: Pick<Round, 'deck' | 'batch'>): RoundKey {
+  return batch === 'all' ? deck : `${deck}:${batch}`;
+}
+
+export function selectPractice(game: Game, { deck, batch }: { deck: Deck; batch: Batch }): Game {
+  const currentKey = roundKey(game.round);
+  const nextKey = roundKey({ deck, batch });
+  if (currentKey === nextKey) return game;
+
+  const savedRounds = { ...game.savedRounds, [currentKey]: game.round };
+  const round = savedRounds[nextKey] ?? newRound({ deck, batch });
+  delete savedRounds[nextKey];
   return { ...game, round, savedRounds };
 }
 

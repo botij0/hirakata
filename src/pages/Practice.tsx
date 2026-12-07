@@ -3,8 +3,8 @@ import type { RefObject } from 'react';
 import { Icon, Pixel } from '../components/Icons';
 import type { IconName } from '../components/Icons';
 import { PanelHeading } from '../components/ArcadeLayout';
-import { deckIds, decks } from '../kana';
-import type { Deck } from '../kana';
+import { batches, deckIds, decks, isBatch } from '../kana';
+import type { Batch, Deck } from '../kana';
 import { roundStats, xpPerHit } from '../game';
 import type { Answer, Round } from '../game';
 import { Quiz } from './Quiz';
@@ -15,9 +15,11 @@ interface PracticeProps {
   onAdvance: () => void;
   onRestart: (reviewMissed: boolean) => void;
   onSelectDeck: (deck: Deck) => void;
+  onSelectBatch: (batch: Batch) => void;
 }
 
-function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: PracticeProps['onSelectDeck'] }) {
+function PracticeDeck({ round, onSelectDeck, onSelectBatch }: Pick<PracticeProps, 'round' | 'onSelectDeck' | 'onSelectBatch'>) {
+  const { deck: activeDeck, batch = 'all' } = round;
   return (
     <section className="panel deck-panel">
       <PanelHeading icon={<Icon name="deck" size={21} />}>Practice deck</PanelHeading>
@@ -26,7 +28,7 @@ function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: Pr
           const deck = decks[id];
           return (
             <button key={id} className={`deck-option ${id}`} data-deck={id} aria-pressed={id === activeDeck}
-              onClick={() => onSelect(id)}>
+              onClick={() => onSelectDeck(id)}>
               <span className="deck-symbol" lang="ja">{deck.symbol}</span>
               <span className="deck-details">
                 <strong>{deck.name}</strong>
@@ -37,6 +39,22 @@ function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: Pr
           );
         })}
       </div>
+      <label className="batch-field">
+        <span>Question batch</span>
+        <span className="batch-control">
+          <select value={batch} onChange={event => {
+            const value = event.currentTarget.value;
+            if (isBatch(value)) onSelectBatch(value);
+          }}>
+            {Object.entries(batches).map(([id, option]) => (
+              <option key={id} value={id}>
+                {id === 'all' ? option.name : `${option.name} (${option.kana.map(item => item.romaji).join(', ')})`}
+              </option>
+            ))}
+          </select>
+          <Icon name="chevronDown" size={16} />
+        </span>
+      </label>
     </section>
   );
 }
@@ -94,7 +112,7 @@ function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'rou
   );
 }
 
-export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }: PracticeProps) {
+export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectBatch }: PracticeProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
@@ -135,7 +153,7 @@ export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }
         : <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
             onAnswer={submitAnswer} onAdvance={nextCharacter} />}
       <aside>
-        <PracticeDeck activeDeck={round.deck} onSelect={onSelectDeck} />
+        <PracticeDeck round={round} onSelectDeck={onSelectDeck} onSelectBatch={onSelectBatch} />
         <SessionStats round={round} />
       </aside>
     </div>
