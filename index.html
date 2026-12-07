@@ -3,7 +3,14 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#f7f6fb" />
+    <script>
+      try {
+        const theme = localStorage.getItem('kana-arcade-theme');
+        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+      } catch {
+        // Use the system theme if storage is unavailable.
+      }
+    </script>
     <meta name="description" content="Practice hiragana and katakana in a pocket-sized Japanese kana arcade." />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Kana Arcade</title>
