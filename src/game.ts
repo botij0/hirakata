@@ -1,4 +1,4 @@
-import { allGroups, getGlyph, scripts, selectedKana } from './kana';
+import { basicGroups, getGlyph, getKana, groupsForDeck, selectedKana } from './kana';
 import type { Deck, Group, GroupSelection, Kana, Script } from './kana';
 
 export const xpPerHit = 10;
@@ -12,6 +12,7 @@ export function isPracticeMode(value: unknown): value is PracticeMode {
   return practiceModes.some(mode => mode.id === value);
 }
 
+// The persisted romaji field identifies a kana, even when two kana share a reading.
 type Card = { romaji: string; script: Script };
 export type Answer = string | null;
 export type Question = Card & { options: string[] };
@@ -69,8 +70,20 @@ function shuffled<T>(items: readonly T[]): T[] {
 }
 
 function makeQuestion({ romaji, script }: Card, pool: Kana[]): Question {
-  const distractors = shuffled(pool.filter(item => item.romaji !== romaji)).slice(0, 3);
-  return { romaji, script, options: shuffled([romaji, ...distractors.map(item => item.romaji)]) };
+  const reading = getKana(romaji).romaji;
+  const distractors = new Map<string, string>();
+  for (const item of shuffled(pool.filter(item => item[script] && item.romaji !== reading))) {
+    distractors.set(item.romaji, item.id);
+    if (distractors.size === 3) break;
+  }
+  return { romaji, script, options: shuffled([romaji, ...distractors.values()]) };
+}
+
+export function isCorrectAnswer(card: Card, answer: Answer | undefined, mode: PracticeMode = 'choice'): boolean {
+  if (answer == null) return false;
+  if (mode === 'choice') return answer === card.romaji;
+  const kana = getKana(card.romaji);
+  return answer === kana.romaji || answer === kana.alternate;
 }
 
 interface RoundOptions {
@@ -83,23 +96,24 @@ interface RoundOptions {
 
 export function roundGroups({ groups, batch }: Pick<Round, 'groups' | 'batch'>): GroupSelection {
   if (groups) return groups;
-  return batch && batch !== 'all' ? [batch] : allGroups;
+  return batch && batch !== 'all' ? [batch] : basicGroups;
 }
 
-export function newRound({ deck, mode = 'choice', groups = allGroups, review, first = false }: RoundOptions): Round {
+export function newRound({ deck, mode = 'choice', groups = basicGroups, review, first = false }: RoundOptions): Round {
   const pool = selectedKana(groups);
   const sounds = first ? [pool[0], ...shuffled(pool.slice(1))] : shuffled(pool);
   let selection: Card[];
   if (review) {
     selection = review;
   } else if (deck !== 'mixed') {
-    selection = sounds.slice(0, 10).map(({ romaji }) => ({ romaji, script: deck }));
+    selection = sounds.filter(item => item[deck]).slice(0, 10).map(item => ({ romaji: item.id, script: deck }));
   } else {
-    const mixedSounds = sounds.slice(0, 10);
-    selection = shuffled(scripts.flatMap((script, i) => {
-      const partition = i === 0 ? mixedSounds.slice(0, 5) : mixedSounds.slice(-5);
-      return partition.map(({ romaji }) => ({ romaji, script }));
-    }));
+    const hiragana = sounds.filter(item => item.hiragana).slice(0, 5);
+    const katakana = [...sounds.filter(item => !hiragana.includes(item)), ...hiragana].slice(0, 10 - hiragana.length);
+    selection = shuffled([
+      ...hiragana.map<Card>(item => ({ romaji: item.id, script: 'hiragana' })),
+      ...katakana.map<Card>(item => ({ romaji: item.id, script: 'katakana' })),
+    ]);
   }
   return {
     deck, mode, groups, questions: selection.map(card => makeQuestion(card, pool)),
@@ -120,7 +134,7 @@ export function createGame(): Game {
 export function roundStats(round: Round) {
   let streak = 0, correct = 0, best = 0;
   round.answers.forEach((value, i) => {
-    if (value === round.questions[i].romaji) { correct++; streak++; }
+    if (isCorrectAnswer(round.questions[i], value, round.mode)) { correct++; streak++; }
     else streak = 0;
     best = Math.max(best, streak);
   });
@@ -128,7 +142,7 @@ export function roundStats(round: Round) {
 }
 
 export function roundKey(deck: Deck, groups: GroupSelection, mode: PracticeMode = 'choice'): RoundKey {
-  const key: RoundKey = groups.length === allGroups.length ? deck : `${deck}:${groups.join(',')}`;
+  const key: RoundKey = groups.length === basicGroups.length && basicGroups.every(group => groups.includes(group)) ? deck : `${deck}:${groups.join(',')}`;
   return mode === 'typing' ? `${key}:typing` : key;
 }
 
@@ -137,7 +151,7 @@ export function selectPractice(game: Game, { deck, groups, mode }: {
   groups: readonly Group[];
   mode: PracticeMode;
 }): Game {
-  const [first, ...rest] = allGroups.filter(group => groups.includes(group));
+  const [first, ...rest] = groupsForDeck(deck).filter(group => groups.includes(group));
   if (first === undefined) return { ...game, pausedDeck: deck, pausedMode: mode };
   const selection: GroupSelection = [first, ...rest];
   const { pausedDeck, pausedMode, round: currentRound, ...gameData } = game;
@@ -169,7 +183,7 @@ export function answer(game: Game, choice: Answer): Game {
     stats: {
       ...stats,
       answered: stats.answered + 1,
-      correct: stats.correct + Number(choice === question.romaji),
+      correct: stats.correct + Number(isCorrectAnswer(question, choice, round.mode)),
       bestStreak: Math.max(stats.bestStreak, roundStats(answeredRound).streak),
       characters: { ...stats.characters, [glyph]: (stats.characters[glyph] ?? 0) + 1 },
     },

@@ -1,6 +1,6 @@
 import { createGame, isPracticeMode, roundGroups, roundKey } from './game';
 import type { Game, Question, Round } from './game';
-import { allGroups, bySound, deckIds, isGroup, scripts, selectedKana } from './kana';
+import { allGroups, byKanaId, deckIds, isGroup, scripts, selectedKana } from './kana';
 import type { Deck, GroupSelection } from './kana';
 
 const key = 'kana-arcade-v1';
@@ -17,14 +17,14 @@ function isDeck(value: unknown): value is Deck {
   return deckIds.some(deck => deck === value);
 }
 
-function isSound(value: unknown): value is string {
-  return typeof value === 'string' && bySound.has(value);
+function isKanaId(value: unknown): value is string {
+  return typeof value === 'string' && byKanaId.has(value);
 }
 
 function isQuestion(value: unknown): value is Question {
-  return isRecord(value) && isSound(value.romaji) && scripts.some(script => script === value.script)
+  return isRecord(value) && isKanaId(value.romaji) && scripts.some(script => script === value.script)
     && Array.isArray(value.options) && value.options.length >= 3 && value.options.length <= 4
-    && value.options.every(isSound) && new Set(value.options).size === value.options.length
+    && value.options.every(isKanaId) && new Set(value.options).size === value.options.length
     && value.options.includes(value.romaji);
 }
 
@@ -43,7 +43,7 @@ function isRound(value: unknown): value is Round {
 
   const { answers, batch, groups, complete, index, mode, questions } = value;
   const pool = selectedKana(roundGroups({ batch, groups }));
-  if (!questions.every(question => pool.some(item => item.romaji === question.romaji))) return false;
+  if (!questions.every(question => pool.some(item => item.id === question.romaji && item[question.script]))) return false;
   return (answers.length === index || answers.length === index + 1)
     && (!complete || answers.length === questions.length)
     && answers.every((answer: unknown, i) => answer === null

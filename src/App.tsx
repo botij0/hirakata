@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Header, Page } from './components/ArcadeLayout';
-import { advance, answer, newRound, roundGroups, selectPractice, xpPerHit } from './game';
+import { advance, answer, isCorrectAnswer, newRound, roundGroups, selectPractice, xpPerHit } from './game';
 import type { Answer, PracticeMode } from './game';
 import { loadGame, saveGame } from './gameStorage';
 import type { Deck, Group, Script } from './kana';
@@ -30,14 +30,14 @@ export function App() {
   function submitAnswer(choice: Answer) {
     const next = answer(game, choice);
     if (game.sound && choice !== null && next !== game) {
-      chime(choice === game.round.questions[game.round.index].romaji);
+      chime(isCorrectAnswer(game.round.questions[game.round.index], choice, game.round.mode));
     }
     setGame(next);
   }
 
   function restart(reviewMissed: boolean) {
     const { round } = game;
-    const review = reviewMissed ? round.questions.filter((q, i) => q.romaji !== round.answers[i]) : undefined;
+    const review = reviewMissed ? round.questions.filter((q, i) => !isCorrectAnswer(q, round.answers[i], round.mode)) : undefined;
     setGame({ ...game, round: newRound({ deck: round.deck, groups: roundGroups(round), mode, review }) });
   }
 

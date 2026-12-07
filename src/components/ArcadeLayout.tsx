@@ -11,7 +11,7 @@ const pages = {
   },
   chart: {
     title: 'Kana chart', icon: 'grid', mode: 'Reference',
-    heading: 'Kana chart', description: 'Explore the 46 basic sounds in both scripts.',
+    heading: 'Kana chart', description: 'Look up basic kana, marked sounds, and combinations.',
   },
   progress: {
     title: 'Progress', icon: 'stats', mode: 'Player record',
