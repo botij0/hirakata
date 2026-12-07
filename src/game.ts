@@ -2,6 +2,15 @@ import { allGroups, getGlyph, scripts, selectedKana } from './kana';
 import type { Deck, Group, GroupSelection, Kana, Script } from './kana';
 
 export const xpPerHit = 10;
+export const practiceModes = [
+  { id: 'choice', label: 'Multiple choice' },
+  { id: 'typing', label: 'Type answer' },
+] as const;
+export type PracticeMode = (typeof practiceModes)[number]['id'];
+
+export function isPracticeMode(value: unknown): value is PracticeMode {
+  return practiceModes.some(mode => mode.id === value);
+}
 
 type Card = { romaji: string; script: Script };
 export type Answer = string | null;
@@ -9,6 +18,7 @@ export type Question = Card & { options: string[] };
 
 interface RoundData {
   deck: Deck;
+  mode?: PracticeMode;
   questions: Question[];
   answers: Answer[];
   index: number;
@@ -46,6 +56,7 @@ export interface Game {
   history: RoundResult[];
   savedRounds?: Partial<Record<RoundKey, Round>>;
   pausedDeck?: Deck;
+  pausedMode?: PracticeMode;
 }
 
 function shuffled<T>(items: readonly T[]): T[] {
@@ -64,6 +75,7 @@ function makeQuestion({ romaji, script }: Card, pool: Kana[]): Question {
 
 interface RoundOptions {
   deck: Deck;
+  mode?: PracticeMode;
   groups?: GroupSelection;
   review?: Card[];
   first?: boolean;
@@ -74,7 +86,7 @@ export function roundGroups({ groups, batch }: Pick<Round, 'groups' | 'batch'>):
   return batch && batch !== 'all' ? [batch] : allGroups;
 }
 
-export function newRound({ deck, groups = allGroups, review, first = false }: RoundOptions): Round {
+export function newRound({ deck, mode = 'choice', groups = allGroups, review, first = false }: RoundOptions): Round {
   const pool = selectedKana(groups);
   const sounds = first ? [pool[0], ...shuffled(pool.slice(1))] : shuffled(pool);
   let selection: Card[];
@@ -90,7 +102,7 @@ export function newRound({ deck, groups = allGroups, review, first = false }: Ro
     }));
   }
   return {
-    deck, groups, questions: selection.map(card => makeQuestion(card, pool)),
+    deck, mode, groups, questions: selection.map(card => makeQuestion(card, pool)),
     answers: [], index: 0, complete: false,
   };
 }
@@ -115,23 +127,28 @@ export function roundStats(round: Round) {
   return { streak, correct, best };
 }
 
-export function roundKey(deck: Deck, groups: GroupSelection): RoundKey {
-  return groups.length === allGroups.length ? deck : `${deck}:${groups.join(',')}`;
+export function roundKey(deck: Deck, groups: GroupSelection, mode: PracticeMode = 'choice'): RoundKey {
+  const key: RoundKey = groups.length === allGroups.length ? deck : `${deck}:${groups.join(',')}`;
+  return mode === 'typing' ? `${key}:typing` : key;
 }
 
-export function selectPractice(game: Game, { deck, groups }: { deck: Deck; groups: readonly Group[] }): Game {
+export function selectPractice(game: Game, { deck, groups, mode }: {
+  deck: Deck;
+  groups: readonly Group[];
+  mode: PracticeMode;
+}): Game {
   const [first, ...rest] = allGroups.filter(group => groups.includes(group));
-  if (first === undefined) return { ...game, pausedDeck: deck };
+  if (first === undefined) return { ...game, pausedDeck: deck, pausedMode: mode };
   const selection: GroupSelection = [first, ...rest];
-  const { pausedDeck, round: currentRound, ...gameData } = game;
-  const currentKey = roundKey(currentRound.deck, roundGroups(currentRound));
-  const nextKey = roundKey(deck, selection);
+  const { pausedDeck, pausedMode, round: currentRound, ...gameData } = game;
+  const currentKey = roundKey(currentRound.deck, roundGroups(currentRound), currentRound.mode);
+  const nextKey = roundKey(deck, selection, mode);
   if (currentKey === nextKey) {
-    return pausedDeck ? { ...gameData, round: currentRound } : game;
+    return pausedDeck || pausedMode ? { ...gameData, round: currentRound } : game;
   }
 
   const savedRounds = { ...game.savedRounds };
-  const round = savedRounds[nextKey] ?? newRound({ deck, groups: selection });
+  const round = savedRounds[nextKey] ?? newRound({ deck, groups: selection, mode });
   delete savedRounds[nextKey];
   if (currentRound.answers.length > 0) savedRounds[currentKey] = currentRound;
 

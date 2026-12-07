@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Header, Page } from './components/ArcadeLayout';
 import { advance, answer, newRound, roundGroups, selectPractice, xpPerHit } from './game';
-import type { Answer } from './game';
+import type { Answer, PracticeMode } from './game';
 import { loadGame, saveGame } from './gameStorage';
 import type { Deck, Group, Script } from './kana';
 import { Practice } from './pages/Practice';
@@ -16,6 +16,7 @@ export function App() {
   const { pathname } = useLocation();
   const deck = game.pausedDeck ?? game.round.deck;
   const groups = game.pausedDeck ? [] : roundGroups(game.round);
+  const mode = game.pausedMode ?? game.round.mode ?? 'choice';
   const navigate = useNavigate();
 
   useEffect(() => { saveGame(game); }, [game]);
@@ -37,15 +38,19 @@ export function App() {
   function restart(reviewMissed: boolean) {
     const { round } = game;
     const review = reviewMissed ? round.questions.filter((q, i) => q.romaji !== round.answers[i]) : undefined;
-    setGame({ ...game, round: newRound({ deck: round.deck, groups: roundGroups(round), review }) });
+    setGame({ ...game, round: newRound({ deck: round.deck, groups: roundGroups(round), mode, review }) });
   }
 
   function chooseDeck(nextDeck: Deck) {
-    setGame(selectPractice(game, { deck: nextDeck, groups }));
+    setGame(selectPractice(game, { deck: nextDeck, groups, mode }));
   }
 
   function chooseGroups(nextGroups: readonly Group[]) {
-    setGame(selectPractice(game, { deck, groups: nextGroups }));
+    setGame(selectPractice(game, { deck, groups: nextGroups, mode }));
+  }
+
+  function chooseMode(nextMode: PracticeMode) {
+    setGame(selectPractice(game, { deck, groups, mode: nextMode }));
   }
 
   function practiceScript(script: Script) {
@@ -59,8 +64,9 @@ export function App() {
       <Routes>
         <Route path="/practice" element={
           <Page page="practice">
-            <Practice round={game.pausedDeck ? null : game.round} deck={deck} groups={groups} onAnswer={submitAnswer} onAdvance={() => setGame(advance)}
-              onRestart={restart} onSelectDeck={chooseDeck} onSelectGroups={chooseGroups} />
+            <Practice round={game.pausedDeck ? null : game.round} deck={deck} groups={groups} mode={mode}
+              onAnswer={submitAnswer} onAdvance={() => setGame(advance)} onRestart={restart}
+              onSelectDeck={chooseDeck} onSelectGroups={chooseGroups} onSelectMode={chooseMode} />
           </Page>
         } />
         <Route path="/chart" element={

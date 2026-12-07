@@ -17,7 +17,7 @@ Run `npm run lint` for ESLint or `npm run typecheck` to check TypeScript on its 
 
 ## Controls
 
-Click an answer or press **1–4**. Correct answers advance automatically. After a miss or skip, press **Enter** or use the continue button when you're ready. The speaker button toggles game sounds. Each correct answer earns 10 XP. Practice rounds and progress are saved in the current browser.
+In Multiple choice, click an answer or press its number. In Type answer, enter the romaji and press **Enter** or **Check answer**. Correct answers advance automatically. After a miss or skip, press **Enter** or use the continue button when you're ready. The speaker button toggles game sounds. Each correct answer earns 10 XP. Practice rounds and progress are saved in the current browser.
 
 ## App structure
 

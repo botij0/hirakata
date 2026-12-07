@@ -5,8 +5,8 @@ import type { IconName } from '../components/Icons';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { deckIds, decks } from '../kana';
 import type { Deck, Group } from '../kana';
-import { roundStats, xpPerHit } from '../game';
-import type { Answer, Round } from '../game';
+import { practiceModes, roundStats, xpPerHit } from '../game';
+import type { Answer, PracticeMode, Round } from '../game';
 import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
 
@@ -14,11 +14,13 @@ interface PracticeProps {
   round: Round | null;
   deck: Deck;
   groups: readonly Group[];
+  mode: PracticeMode;
   onAnswer: (choice: Answer) => void;
   onAdvance: () => void;
   onRestart: (reviewMissed: boolean) => void;
   onSelectDeck: (deck: Deck) => void;
   onSelectGroups: (groups: readonly Group[]) => void;
+  onSelectMode: (mode: PracticeMode) => void;
 }
 
 function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }:
@@ -102,10 +104,13 @@ function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'onR
   );
 }
 
-export function Practice({ round, deck, groups, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectGroups }: PracticeProps) {
+export function Practice({
+  round, deck, groups, mode, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectGroups, onSelectMode,
+}: PracticeProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const pendingFocus = useRef<'next' | 'question' | null>(null);
 
   useLayoutEffect(() => {
@@ -113,19 +118,22 @@ export function Practice({ round, deck, groups, onAnswer, onAdvance, onRestart, 
       (nextButtonRef.current ?? boardRef.current)?.focus({ preventScroll: true });
     }
     if (pendingFocus.current === 'question') {
-      (summaryRef.current ?? boardRef.current)?.focus({ preventScroll: true });
+      (summaryRef.current ?? nextButtonRef.current ?? inputRef.current ?? boardRef.current)?.focus({ preventScroll: true });
     }
     pendingFocus.current = null;
   }, [round]);
 
   function submitAnswer(choice: Answer) {
-    pendingFocus.current = 'next';
+    const keepInputFocus = mode === 'typing' && document.activeElement === inputRef.current
+      && choice === round?.questions[round.index].romaji;
+    if (!keepInputFocus) pendingFocus.current = 'next';
     onAnswer(choice);
   }
 
   function nextCharacter() {
     const focused = document.activeElement;
-    if (focused === document.body || focused === boardRef.current || focused === nextButtonRef.current) {
+    if (focused === document.body || focused === boardRef.current || focused === nextButtonRef.current
+      || focused === inputRef.current) {
       pendingFocus.current = 'question';
     }
     onAdvance();
@@ -134,6 +142,11 @@ export function Practice({ round, deck, groups, onAnswer, onAdvance, onRestart, 
   function restart(reviewMissed: boolean) {
     pendingFocus.current = 'question';
     onRestart(reviewMissed);
+  }
+
+  function chooseMode(nextMode: PracticeMode) {
+    if (nextMode !== mode && nextMode === 'typing' && round) pendingFocus.current = 'question';
+    onSelectMode(nextMode);
   }
 
   let content;
@@ -148,13 +161,22 @@ export function Practice({ round, deck, groups, onAnswer, onAdvance, onRestart, 
   } else if (round.complete) {
     content = <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />;
   } else {
-    content = <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
+    content = <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef} inputRef={inputRef}
       onAnswer={submitAnswer} onAdvance={nextCharacter} />;
   }
 
   return (
     <div className="practice-layout">
-      {content}
+      <div className="practice-stage">
+        <div className="answer-modes" role="group" aria-label="Answer mode">
+          {practiceModes.map(option => (
+            <button type="button" key={option.id} aria-pressed={option.id === mode} onClick={() => chooseMode(option.id)}>
+              <Icon name={option.id === 'choice' ? 'grid' : 'keyboard'} size={16} /> {option.label}
+            </button>
+          ))}
+        </div>
+        {content}
+      </div>
       <aside>
         <PracticeDeck deck={deck} groups={groups} onSelectDeck={onSelectDeck} onSelectGroups={onSelectGroups} />
         {round && <SessionStats round={round} />}
