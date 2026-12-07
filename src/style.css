@@ -49,6 +49,17 @@ main { width: min(1184px, calc(100% - 80px)); margin: 27px auto 38px; }
 .hero h1 { font: 800 clamp(44px, 4.6vw, 64px)/1.07 var(--display); letter-spacing: -.055em; margin: 10px 0 6px; color: #fffaf6; }
 .hero p { font-size: 16px; font-weight: 450; color: #f0e2f9; }
 .practice-layout { display: grid; grid-template-columns: minmax(0, 1fr) 322px; gap: 22px; align-items: start; margin-top: 23px; }
+.practice-stage { min-width: 0; }
+.answer-modes { display: inline-flex; gap: 4px; padding: 4px; margin-bottom: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--inset); }
+.answer-modes button { display: flex; align-items: center; justify-content: center; gap: 7px; min-height: 36px; padding: 6px 12px; border: 1px solid transparent; border-radius: 7px; background: transparent; color: var(--secondary); font-size: 13px; font-weight: 650; }
+.answer-modes button:hover { background: var(--hover); }
+.answer-modes button[aria-pressed="true"] { border-color: var(--accent-border); background: var(--selected); color: var(--accent); }
+.typed-answer { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; }
+.typed-answer input { min-width: 0; width: 100%; min-height: 49px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--control); color: var(--text); font-size: 16px; }
+.typed-answer input::placeholder { color: var(--muted); }
+.typed-answer.right input { border-color: var(--good-line); background: var(--good-bg); color: var(--good-ink); }
+.typed-answer.wrong input { border-color: var(--wrong-line); background: var(--wrong-bg); color: var(--wrong-ink); }
+.typed-answer button:disabled { border-color: var(--line); background: var(--inset); color: var(--muted); }
 .panel { background: var(--surface); border: 1px solid var(--line); border-radius: 15px; box-shadow: 0 3px 0 var(--shadow); }
 .panel-heading { display: flex; align-items: center; gap: 11px; font: 750 21px/1.2 var(--display); letter-spacing: -.75px; }
 .panel-heading > svg { color: var(--muted); }
@@ -278,7 +289,7 @@ dialog .primary-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; scroll-behavior: auto !important; } }
 @media (prefers-reduced-motion: no-preference) {
-  :root, .topbar, nav a, button, .xp-badge, .panel, .character-board, .corner,
+  :root, .topbar, nav a, button, .answer-modes, .typed-answer input, .xp-badge, .panel, .character-board, .corner,
   .script-label, .character, .prompt, .round-track i, .answer kbd, .quiz-footer,
   .deck-symbol, .radio, .stat-icon, .summary-icon, .switcher, .chart-search,
   .empty-tile, dialog, dialog::backdrop, .pair > div, .history-glyph {

@@ -4,6 +4,7 @@ import { PanelHeading } from '../components/ArcadeLayout';
 import { Icon, Pixel } from '../components/Icons';
 import { decks, getGlyph } from '../kana';
 import type { Answer, Round } from '../game';
+import { TypedAnswer } from './TypedAnswer';
 
 const correctFeedbackMs = 600;
 
@@ -11,6 +12,7 @@ interface QuizProps {
   round: Round;
   boardRef: RefObject<HTMLDivElement | null>;
   nextButtonRef: RefObject<HTMLButtonElement | null>;
+  inputRef: RefObject<HTMLInputElement | null>;
   onAnswer: (choice: Answer) => void;
   onAdvance: () => void;
 }
@@ -40,13 +42,14 @@ function AnswerButton({ option, index, solution, choice, answered, onAnswer }: A
   );
 }
 
-export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: QuizProps) {
+export function Quiz({ round, boardRef, nextButtonRef, inputRef, onAnswer, onAdvance }: QuizProps) {
   const question = round.questions[round.index];
   const glyph = getGlyph(question);
   const scriptName = decks[question.script].name;
   const answered = round.answers.length > round.index;
   const choice = answered ? round.answers[round.index] : undefined;
   const correct = choice === question.romaji;
+  const typing = round.mode === 'typing';
   const needsContinue = answered && !correct;
   const lastQuestion = round.index === round.questions.length - 1;
   const feedback = correct ? 'Correct! You got it.' : `The sound is "${question.romaji}".`;
@@ -61,8 +64,8 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
-      if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
-      if (!answered && /^[1-4]$/.test(event.key)) {
+      if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
+      if (!typing && !answered && /^[1-4]$/.test(event.key)) {
         const option = question.options[Number(event.key) - 1];
         if (option === undefined) return;
         event.preventDefault();
@@ -75,7 +78,7 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [answered, needsContinue, question, onAnswer, onAdvance, nextButtonRef]);
+  }, [typing, answered, needsContinue, question, onAnswer, onAdvance, nextButtonRef]);
 
   return (
     <section className="panel quiz" aria-label="Recognition practice">
@@ -98,21 +101,24 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
       </div>
       <h3 className={`prompt ${answered ? (correct ? 'positive' : 'correction') : ''}`}>
         {answered && <Icon name={correct ? 'check' : 'deck'} size={17} />}
-        {answered ? feedback : 'Which sound is this?'}
+        {answered ? feedback : typing ? 'Type the sound' : 'Which sound is this?'}
       </h3>
-      <div className="answers">
-        {question.options.map((option, i) => (
-          <AnswerButton key={option} option={option} index={i} solution={question.romaji} choice={choice}
-            answered={answered} onAnswer={onAnswer} />
-        ))}
-      </div>
+      {typing ? <TypedAnswer question={question} choice={choice} inputRef={inputRef} onAnswer={onAnswer} /> : (
+        <div className="answers">
+          {question.options.map((option, i) => (
+            <AnswerButton key={option} option={option} index={i} solution={question.romaji} choice={choice}
+              answered={answered} onAnswer={onAnswer} />
+          ))}
+        </div>
+      )}
       <div className="quiz-footer">
         {correct ? (
           <span className="key-tip">{lastQuestion ? 'Showing results…' : 'Next character…'}</span>
         ) : (
           <>
             <span className="key-tip">
-              <Icon name="keyboard" size={17} /> {needsContinue ? 'Enter to continue' : `Use keys 1–${question.options.length} to answer`}
+              <Icon name="keyboard" size={17} /> {needsContinue ? 'Enter to continue'
+                : typing ? 'Enter to check' : `Use keys 1–${question.options.length} to answer`}
             </span>
             {needsContinue ? (
               <button className="next-btn" data-action="next" ref={nextButtonRef} onClick={onAdvance}>
