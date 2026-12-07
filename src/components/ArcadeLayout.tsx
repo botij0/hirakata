@@ -7,7 +7,7 @@ import { ThemeToggle } from './ThemeToggle';
 const pages = {
   practice: {
     title: 'Practice', icon: 'gamepad', mode: 'Practice mode',
-    heading: 'Practice dojo', description: 'Match the kana to its sound, one round at a time.',
+    heading: 'Practice dojo', description: 'Get ten right in a row to add another kana.',
   },
   chart: {
     title: 'Kana chart', icon: 'grid', mode: 'Reference',
@@ -15,7 +15,7 @@ const pages = {
   },
   progress: {
     title: 'Progress', icon: 'stats', mode: 'Player record',
-    heading: 'Your progress', description: 'Your rounds, streaks, and characters practiced.',
+    heading: 'Your progress', description: 'Your best level, streaks, and characters practiced.',
   },
 } satisfies Record<string, { title: string; icon: IconName; mode: string; heading: string; description: string }>;
 

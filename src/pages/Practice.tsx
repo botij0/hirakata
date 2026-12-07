@@ -1,23 +1,21 @@
 import { useLayoutEffect, useRef } from 'react';
-import type { RefObject } from 'react';
-import { Icon, Pixel } from '../components/Icons';
+import { Icon } from '../components/Icons';
 import type { IconName } from '../components/Icons';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { deckIds, decks } from '../kana';
 import type { Deck, Group } from '../kana';
-import { isCorrectAnswer, practiceModes, roundStats, xpPerHit } from '../game';
-import type { Answer, PracticeMode, Round } from '../game';
+import { isCorrectAnswer, practiceModes } from '../game';
+import type { Answer, PracticeMode, Run } from '../game';
 import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
 
 interface PracticeProps {
-  round: Round | null;
+  run: Run | null;
   deck: Deck;
   groups: readonly Group[];
   mode: PracticeMode;
   onAnswer: (choice: Answer) => void;
   onAdvance: () => void;
-  onRestart: (reviewMissed: boolean) => void;
   onSelectDeck: (deck: Deck) => void;
   onSelectGroups: (groups: readonly Group[]) => void;
   onSelectMode: (mode: PracticeMode) => void;
@@ -50,9 +48,9 @@ function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }
   );
 }
 
-function SessionStats({ round }: { round: Round }) {
-  const { correct, streak } = roundStats(round);
-  const accuracy = round.answers.length ? `${Math.round(correct * 100 / round.answers.length)}%` : '—';
+function SessionStats({ run }: { run: Run }) {
+  const { answered, correct, streak } = run;
+  const accuracy = answered ? `${Math.round(correct * 100 / answered)}%` : '—';
   const items: [IconName, string, number | string, string][] = [
     ['target', 'Correct', correct, 'mint'],
     ['flame', 'Streak', streak, 'peach'],
@@ -75,40 +73,10 @@ function SessionStats({ round }: { round: Round }) {
   );
 }
 
-function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'onRestart'> & {
-  round: Round;
-  headingRef: RefObject<HTMLHeadingElement | null>;
-}) {
-  const { correct, best } = roundStats(round);
-  const missed = round.questions.length - correct;
-  return (
-    <section className="panel summary">
-      <div className="summary-icon"><Pixel name="cat" size={77} /></div>
-      <h2 tabIndex={-1} id="round-focus" ref={headingRef}>Round complete!</h2>
-      <p>You matched <strong>{correct} of {round.questions.length}</strong> characters.</p>
-      <div className="result-stats">
-        <div><Pixel name="coin" size={26} /><b>+{correct * xpPerHit} XP</b></div>
-        <div><Icon name="flame" size={23} /><b>{best} best streak</b></div>
-      </div>
-      <div className="summary-actions">
-        <button className="primary-btn" data-action="again" onClick={() => onRestart(false)}>
-          <Icon name="restart" size={17} /> Play again
-        </button>
-        {missed > 0 && (
-          <button className="secondary-btn" data-action="review" onClick={() => onRestart(true)}>
-            Review missed ({missed})
-          </button>
-        )}
-      </div>
-    </section>
-  );
-}
-
 export function Practice({
-  round, deck, groups, mode, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectGroups, onSelectMode,
+  run, deck, groups, mode, onAnswer, onAdvance, onSelectDeck, onSelectGroups, onSelectMode,
 }: PracticeProps) {
   const boardRef = useRef<HTMLDivElement>(null);
-  const summaryRef = useRef<HTMLHeadingElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pendingFocus = useRef<'next' | 'question' | null>(null);
@@ -118,14 +86,14 @@ export function Practice({
       (nextButtonRef.current ?? boardRef.current)?.focus({ preventScroll: true });
     }
     if (pendingFocus.current === 'question') {
-      (summaryRef.current ?? nextButtonRef.current ?? inputRef.current ?? boardRef.current)?.focus({ preventScroll: true });
+      (nextButtonRef.current ?? inputRef.current ?? boardRef.current)?.focus({ preventScroll: true });
     }
     pendingFocus.current = null;
-  }, [round]);
+  }, [run]);
 
   function submitAnswer(choice: Answer) {
     const keepInputFocus = mode === 'typing' && document.activeElement === inputRef.current
-      && round && isCorrectAnswer(round.questions[round.index], choice, mode);
+      && run && isCorrectAnswer(run.prompt, choice);
     if (!keepInputFocus) pendingFocus.current = 'next';
     onAnswer(choice);
   }
@@ -139,31 +107,11 @@ export function Practice({
     onAdvance();
   }
 
-  function restart(reviewMissed: boolean) {
-    pendingFocus.current = 'question';
-    onRestart(reviewMissed);
-  }
-
   function chooseMode(nextMode: PracticeMode) {
-    if (nextMode !== mode && nextMode === 'typing' && round) pendingFocus.current = 'question';
+    if (nextMode !== mode && nextMode === 'typing' && run) pendingFocus.current = 'question';
     onSelectMode(nextMode);
   }
 
-  let content;
-  if (!round) {
-    content = (
-      <section className="panel summary">
-        <div className="summary-icon"><Icon name="grid" size={38} /></div>
-        <h2>Choose kana groups</h2>
-        <p>Enable at least one group to practice.</p>
-      </section>
-    );
-  } else if (round.complete) {
-    content = <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />;
-  } else {
-    content = <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef} inputRef={inputRef}
-      onAnswer={submitAnswer} onAdvance={nextCharacter} />;
-  }
 
   return (
     <div className="practice-layout">
@@ -175,11 +123,20 @@ export function Practice({
             </button>
           ))}
         </div>
-        {content}
+        {run ? (
+          <Quiz run={run} boardRef={boardRef} nextButtonRef={nextButtonRef} inputRef={inputRef}
+            onAnswer={submitAnswer} onAdvance={nextCharacter} />
+        ) : (
+          <section className="panel summary">
+            <div className="summary-icon"><Icon name="grid" size={38} /></div>
+            <h2>Choose kana groups</h2>
+            <p>Enable at least one group to practice.</p>
+          </section>
+        )}
       </div>
       <aside>
         <PracticeDeck deck={deck} groups={groups} onSelectDeck={onSelectDeck} onSelectGroups={onSelectGroups} />
-        {round && <SessionStats round={round} />}
+        {run && <SessionStats run={run} />}
       </aside>
     </div>
   );

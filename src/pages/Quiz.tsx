@@ -2,15 +2,15 @@ import { useEffect, useEffectEvent } from 'react';
 import type { RefObject } from 'react';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { Icon, Pixel } from '../components/Icons';
-import { decks, getGlyph, getKana } from '../kana';
-import { isCorrectAnswer } from '../game';
-import type { Answer, Round } from '../game';
+import { getGlyph } from '../kana';
+import { guessesPerLevel, maxLevel, readingFor } from '../game';
+import type { Answer, Run } from '../game';
 import { TypedAnswer } from './TypedAnswer';
 
 const correctFeedbackMs = 600;
 
 interface QuizProps {
-  round: Round;
+  run: Run;
   boardRef: RefObject<HTMLDivElement | null>;
   nextButtonRef: RefObject<HTMLButtonElement | null>;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -18,60 +18,35 @@ interface QuizProps {
   onAdvance: () => void;
 }
 
-interface AnswerButtonProps {
-  option: string;
-  index: number;
-  solution: string;
-  choice: Answer | undefined;
-  answered: boolean;
-  onAnswer: QuizProps['onAnswer'];
-}
-
-function AnswerButton({ option, index, solution, choice, answered, onAnswer }: AnswerButtonProps) {
-  let status = '';
-  if (answered) {
-    status = 'quiet';
-    if (option === solution) status = 'right';
-    else if (option === choice) status = 'wrong';
-  }
-  return (
-    <button className={`answer ${status}`} data-answer={index} disabled={answered} onClick={() => onAnswer(option)}>
-      <kbd>{index + 1}</kbd><span>{getKana(option).romaji}</span>
-      {status === 'right' && <Icon name="check" size={17} />}
-      {status === 'wrong' && <Icon name="close" size={17} />}
-    </button>
-  );
-}
-
-export function Quiz({ round, boardRef, nextButtonRef, inputRef, onAnswer, onAdvance }: QuizProps) {
-  const question = round.questions[round.index];
-  const glyph = getGlyph(question);
-  const scriptName = decks[question.script].name;
-  const answered = round.answers.length > round.index;
-  const choice = answered ? round.answers[round.index] : undefined;
-  const correct = isCorrectAnswer(question, choice, round.mode);
-  const reading = getKana(question.romaji).romaji;
-  const typing = round.mode === 'typing';
-  const needsContinue = answered && !correct;
-  const lastQuestion = round.index === round.questions.length - 1;
-  const feedback = correct ? 'Correct! You got it.' : `The sound is "${reading}".`;
-  const announcement = correct ? 'Correct! Ten XP.' : `${glyph} is ${reading}.`;
+export function Quiz({ run, boardRef, nextButtonRef, inputRef, onAnswer, onAdvance }: QuizProps) {
+  const { prompt, feedback, mode, streak } = run;
+  const level = prompt.cards.length;
+  const glyphs = prompt.cards.map(card => getGlyph(card));
+  const answer = feedback?.answer;
+  const correct = feedback?.correct === true;
+  const needsContinue = feedback !== undefined && !correct;
+  const nextLevel = feedback?.nextLevel ?? level;
+  const leveledUp = nextLevel > level;
+  const progress = leveledUp ? guessesPerLevel : streak % guessesPerLevel;
+  const reading = readingFor(prompt.cards);
+  const correction = `The answer is "${reading}".`;
+  const message = leveledUp ? `Level ${nextLevel} unlocked!` : 'Correct!';
   const autoAdvance = useEffectEvent(onAdvance);
 
   useEffect(() => {
     if (!correct) return;
     const timer = window.setTimeout(() => autoAdvance(), correctFeedbackMs);
     return () => window.clearTimeout(timer);
-  }, [correct, question]);
+  }, [correct, prompt]);
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
       if (event.defaultPrevented || event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
-      if (!typing && !answered && /^[1-4]$/.test(event.key)) {
-        const option = question.options[Number(event.key) - 1];
-        if (option === undefined) return;
+      if (mode === 'choice' && !feedback && /^[1-4]$/.test(event.key)) {
+        const index = Number(event.key) - 1;
+        if (index >= prompt.options.length) return;
         event.preventDefault();
-        onAnswer(option);
+        onAnswer({ kind: 'choice', index });
       } else if (needsContinue && event.key === 'Enter' &&
           (event.target === nextButtonRef.current || (event.target instanceof Element && !event.target.closest('button, a')))) {
         event.preventDefault();
@@ -80,59 +55,79 @@ export function Quiz({ round, boardRef, nextButtonRef, inputRef, onAnswer, onAdv
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [typing, answered, needsContinue, question, onAnswer, onAdvance, nextButtonRef]);
+  }, [mode, feedback, needsContinue, prompt, onAnswer, onAdvance, nextButtonRef]);
 
   return (
-    <section className="panel quiz" aria-label="Recognition practice">
+    <section className="panel quiz" aria-label="Endless kana practice">
       <div className="quiz-head">
-        <PanelHeading icon={<Pixel name="joystick" size={32} />}>Character match</PanelHeading>
-        <span className="question-number">Question <b>{round.index + 1}</b> / {round.questions.length}</span>
+        <PanelHeading icon={<Pixel name="joystick" size={32} />}>Endless practice</PanelHeading>
+        <span className="question-number">Level <b>{level}</b></span>
       </div>
-      <div className="round-track" role="progressbar" aria-label="Round progress"
-        aria-valuenow={round.answers.length} aria-valuemin={0} aria-valuemax={round.questions.length}>
-        {round.questions.map((card, i) => (
-          <i key={`${card.script}-${card.romaji}`}
-            className={i < round.answers.length ? 'filled' : i === round.index ? 'current' : ''} />
-        ))}
-      </div>
+      {level < maxLevel ? (
+        <div className="level-progress">
+          <span>{progress} / {guessesPerLevel} in a row to level up</span>
+          <div className="round-track" role="progressbar" aria-label="Consecutive correct guesses toward next level"
+            aria-valuenow={progress} aria-valuemin={0} aria-valuemax={guessesPerLevel}>
+            {Array.from({ length: guessesPerLevel }, (_, index) => (
+              <i key={index} className={index < progress ? 'filled' : ''} />
+            ))}
+          </div>
+        </div>
+      ) : <p className="level-progress">Max level · Keep your streak going</p>}
       <div className="character-board" tabIndex={-1} id="round-focus" ref={boardRef}
-        aria-label={`${scriptName} character ${glyph}`}>
+        aria-label={glyphs.join(' ')}>
         <i className="corner tl" /><i className="corner tr" /><i className="corner bl" /><i className="corner br" />
-        <span className="script-label">{scriptName}</span>
-        <span className={glyph.length > 1 ? 'character combination' : 'character'} lang="ja">{glyph}</span>
+        <span className="script-label">{level} kana</span>
+        <span className={level > 1 ? 'character sequence' : glyphs[0].length > 1 ? 'character combination' : 'character'} lang="ja">
+          {glyphs.map((glyph, index) => <span key={index}>{glyph}</span>)}
+        </span>
       </div>
-      <h3 className={`prompt ${answered ? (correct ? 'positive' : 'correction') : ''}`}>
-        {answered && <Icon name={correct ? 'check' : 'deck'} size={17} />}
-        {answered ? feedback : typing ? 'Type the sound' : 'Which sound is this?'}
+      <h3 className={`prompt ${feedback ? (correct ? 'positive' : 'correction') : ''}`}>
+        {feedback && <Icon name={correct ? 'check' : 'deck'} size={17} />}
+        {feedback ? (correct ? message : correction) : mode === 'typing' ? 'Type the reading' : 'Which reading matches?'}
       </h3>
-      {typing ? <TypedAnswer question={question} choice={choice} correct={correct} inputRef={inputRef} onAnswer={onAnswer} /> : (
-        <div className="answers">
-          {question.options.map((option, i) => (
-            <AnswerButton key={option} option={option} index={i} solution={question.romaji} choice={choice}
-              answered={answered} onAnswer={onAnswer} />
-          ))}
+      {mode === 'typing' ? (
+        <TypedAnswer prompt={prompt} choice={answer?.kind === 'typing' ? answer.text : feedback ? null : undefined}
+          correct={correct} inputRef={inputRef} onAnswer={text => onAnswer({ kind: 'typing', text })} />
+      ) : (
+        <div className={`answers ${level > 3 ? 'long-answers' : ''}`}>
+          {prompt.options.map((option, index) => {
+            const optionReading = readingFor(option);
+            let status = '';
+            if (feedback) {
+              status = optionReading === reading ? 'right' : answer?.kind === 'choice' && answer.index === index ? 'wrong' : 'quiet';
+            }
+            return (
+              <button key={optionReading} className={`answer ${status}`} data-answer={index} disabled={!!feedback}
+                onClick={() => onAnswer({ kind: 'choice', index })}>
+                <kbd>{index + 1}</kbd><span>{optionReading}</span>
+                {status === 'right' && <Icon name="check" size={17} />}
+                {status === 'wrong' && <Icon name="close" size={17} />}
+              </button>
+            );
+          })}
         </div>
       )}
       <div className="quiz-footer">
-        {correct ? (
-          <span className="key-tip">{lastQuestion ? 'Showing results…' : 'Next character…'}</span>
-        ) : (
-          <>
-            <span className="key-tip">
-              <Icon name="keyboard" size={17} /> {needsContinue ? 'Enter to continue'
-                : typing ? 'Enter to check' : `Use keys 1–${question.options.length} to answer`}
-            </span>
-            {needsContinue ? (
-              <button className="next-btn" data-action="next" ref={nextButtonRef} onClick={onAdvance}>
-                {lastQuestion ? 'See results' : 'Next character'} <Icon name="arrow" size={15} />
-              </button>
-            ) : (
-              <button className="skip-btn" data-action="skip" onClick={() => onAnswer(null)}>Skip <Icon name="skip" size={14} /></button>
-            )}
-          </>
-        )}
+        {correct ? <span className="key-tip">Next prompt…</span> : <>
+          <span className="key-tip">
+            <Icon name="keyboard" size={17} /> {needsContinue ? (nextLevel < level ? `Back to level ${nextLevel}` : 'Enter to continue')
+              : mode === 'typing' ? 'Enter to check' : `Use keys 1–${prompt.options.length} to answer`}
+          </span>
+          {needsContinue ? (
+            <button className="next-btn" data-action="next" ref={nextButtonRef} onClick={onAdvance}>
+              Next prompt <Icon name="arrow" size={15} />
+            </button>
+          ) : (
+            <button className="skip-btn" data-action="skip" onClick={() => onAnswer({ kind: 'skip' })}>
+              Skip <Icon name="skip" size={14} />
+            </button>
+          )}
+        </>}
       </div>
-      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{answered ? announcement : ''}</div>
+      <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {feedback ? (correct ? message : `${correction} Next level ${nextLevel}.`) : ''}
+      </div>
     </section>
   );
 }
