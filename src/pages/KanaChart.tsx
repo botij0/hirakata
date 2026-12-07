@@ -1,25 +1,37 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import { Icon } from '../components/Icons.jsx';
-import { chart, decks, kana } from '../kana.js';
+import { Icon } from '../components/Icons';
+import type { MouseEvent } from 'react';
+import { chart, decks, kana, scripts } from '../kana';
+import type { Kana, Script } from '../kana';
 
-const scripts = ['hiragana', 'katakana'];
+interface KanaChartProps {
+  script: Script;
+  onScriptChange: (script: Script) => void;
+  onPractice: (script: Script) => void;
+}
 
-function CharacterDialog({ item, script, onClose, onPractice }) {
-  const dialogRef = useRef(null);
+interface CharacterDialogProps extends Pick<KanaChartProps, 'script' | 'onPractice'> {
+  item: Kana | null;
+  onClose: () => void;
+}
+
+function CharacterDialog({ item, script, onClose, onPractice }: CharacterDialogProps) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
   useLayoutEffect(() => {
-    if (item && !dialogRef.current.open) dialogRef.current.showModal();
+    const dialog = dialogRef.current;
+    if (item && dialog && !dialog.open) dialog.showModal();
   }, [item]);
 
-  function handleBackdropClick(event) {
+  function handleBackdropClick(event: MouseEvent<HTMLDialogElement>) {
     if (event.target !== event.currentTarget) return;
     const { left, right, top, bottom } = event.currentTarget.getBoundingClientRect();
     if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) {
-      dialogRef.current.close();
+      event.currentTarget.close();
     }
   }
 
   function practice() {
-    dialogRef.current.close();
+    dialogRef.current?.close();
     onPractice(script);
   }
 
@@ -28,7 +40,7 @@ function CharacterDialog({ item, script, onClose, onPractice }) {
       {item && (
         <>
           <button className="dialog-close" data-action="close" aria-label="Close character details"
-            onClick={() => dialogRef.current.close()}>
+            onClick={() => dialogRef.current?.close()}>
             <Icon name="close" />
           </button>
           <h2 id="modal-title">The sound "{item.romaji}"</h2>
@@ -46,9 +58,9 @@ function CharacterDialog({ item, script, onClose, onPractice }) {
   );
 }
 
-export function KanaChart({ script, onScriptChange, onPractice }) {
+export function KanaChart({ script, onScriptChange, onPractice }: KanaChartProps) {
   const [query, setQuery] = useState('');
-  const [selected, setSelected] = useState(null);
+  const [selected, setSelected] = useState<Kana | null>(null);
   const term = query.trim().toLowerCase();
   const tiles = term
     ? kana.filter(item => item.romaji.includes(term) || item.hiragana.includes(term) || item.katakana.includes(term))

@@ -13,13 +13,27 @@ const rows = [
   ['n - - - -', 'ん    ', 'ン    '],
 ];
 
+export const scripts = ['hiragana', 'katakana'] as const;
+export type Script = (typeof scripts)[number];
+
+export const deckIds = [...scripts, 'mixed'] as const;
+export type Deck = (typeof deckIds)[number];
+
+export type Kana = { romaji: string } & Record<Script, string>;
+
 export const chart = rows.map(([readings, hira, kata]) => readings.split(' ').map((romaji, i) =>
   romaji === '-' ? null : { romaji, hiragana: hira[i], katakana: kata[i] }
 ));
-export const kana = chart.flat().filter(Boolean);
+export const kana = chart.flat().filter(item => item !== null);
 export const bySound = new Map(kana.map(item => [item.romaji, item]));
 export const decks = {
   hiragana: { name: 'Hiragana', symbol: 'あ', count: 46 },
   katakana: { name: 'Katakana', symbol: 'ア', count: 46 },
   mixed: { name: 'Mixed', symbol: 'あア', count: 92 },
-};
+} satisfies Record<Deck, { name: string; symbol: string; count: number }>;
+
+export function getGlyph(card: { romaji: string; script: Script }): string {
+  const item = bySound.get(card.romaji);
+  if (!item) throw new Error(`Unknown kana sound: ${card.romaji}`);
+  return item[card.script];
+}

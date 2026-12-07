@@ -1,9 +1,45 @@
-import { bySound, decks, kana } from './kana.js';
+import { getGlyph, kana, scripts } from './kana';
+import type { Deck, Script } from './kana';
 
-const key = 'kana-arcade-v1';
 export const xpPerHit = 10;
 
-function shuffled(items) {
+type Card = { romaji: string; script: Script };
+export type Answer = string | null;
+export type Question = Card & { options: string[] };
+
+export interface Round {
+  deck: Deck;
+  questions: Question[];
+  answers: Answer[];
+  index: number;
+  complete: boolean;
+}
+
+interface Stats {
+  answered: number;
+  correct: number;
+  bestStreak: number;
+  rounds: number;
+  characters: Record<string, number>;
+}
+
+interface RoundResult {
+  deck: Deck;
+  total: number;
+  correct: number;
+  date: number;
+}
+
+export interface Game {
+  version: 1;
+  sound: boolean;
+  round: Round;
+  stats: Stats;
+  history: RoundResult[];
+  savedRounds?: Partial<Record<Deck, Round>>;
+}
+
+function shuffled<T>(items: readonly T[]): T[] {
   const values = [...items];
   for (let i = values.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
@@ -12,40 +48,36 @@ function shuffled(items) {
   return values;
 }
 
-function makeQuestion({ romaji, script }) {
+function makeQuestion({ romaji, script }: Card): Question {
   const distractors = shuffled(kana.filter(k => k.romaji !== romaji)).slice(0, 3);
   return { romaji, script, options: shuffled([romaji, ...distractors.map(k => k.romaji)]) };
 }
 
-export function newRound(deck, review = null, first = false) {
-  let selection = review;
-  if (!selection && deck === 'mixed') {
-    const scripts = shuffled([...Array(5).fill('hiragana'), ...Array(5).fill('katakana')]);
-    selection = shuffled(kana).slice(0, 10).map(({ romaji }, i) => ({ romaji, script: scripts[i] }));
-  } else if (!selection) {
+export function newRound(deck: Deck, review: Card[] | null = null, first = false): Round {
+  let selection: Card[];
+  if (review) {
+    selection = review;
+  } else if (deck === 'mixed') {
+    const mixedScripts = shuffled(scripts.flatMap(script => Array.from({ length: 5 }, () => script)));
+    selection = shuffled(kana).slice(0, 10).map(({ romaji }, i) => ({ romaji, script: mixedScripts[i] }));
+  } else {
     const sounds = first ? [kana[0], ...shuffled(kana.slice(1))] : shuffled(kana);
     selection = sounds.slice(0, 10).map(({ romaji }) => ({ romaji, script: deck }));
   }
   return { deck, questions: selection.map(makeQuestion), answers: [], index: 0, complete: false };
 }
 
-export function loadGame() {
-  try {
-    const state = JSON.parse(localStorage.getItem(key));
-    if (state?.version === 1 && Object.hasOwn(decks, state.round.deck) && state.round.questions.length &&
-      state.round.questions.every(q => bySound.has(q.romaji) && ['hiragana','katakana'].includes(q.script) && q.options.includes(q.romaji)) &&
-      state.round.index >= 0 && state.round.index < state.round.questions.length &&
-      Array.isArray(state.round.answers) && state.stats && Array.isArray(state.history)) return state;
-  } catch { /* Storage can be unavailable in private windows. */ }
-  return { version: 1, sound: true, round: newRound('hiragana', null, true),
-    stats: { answered: 0, correct: 0, bestStreak: 0, rounds: 0, characters: {} }, history: [] };
+export function createGame(): Game {
+  return {
+    version: 1,
+    sound: true,
+    round: newRound('hiragana', null, true),
+    stats: { answered: 0, correct: 0, bestStreak: 0, rounds: 0, characters: {} },
+    history: [],
+  };
 }
 
-export function saveGame(game) {
-  try { localStorage.setItem(key, JSON.stringify(game)); } catch { /* Practice also works in memory. */ }
-}
-
-export function roundStats(round) {
+export function roundStats(round: Round) {
   let streak = 0, correct = 0, best = 0;
   round.answers.forEach((value, i) => {
     if (value === round.questions[i].romaji) { correct++; streak++; }
@@ -55,7 +87,7 @@ export function roundStats(round) {
   return { streak, correct, best };
 }
 
-export function selectDeck(game, deck) {
+export function selectDeck(game: Game, deck: Deck): Game {
   if (game.round.deck === deck) return game;
   const savedRounds = { ...game.savedRounds, [game.round.deck]: game.round };
   const round = savedRounds[deck] ?? newRound(deck);
@@ -63,12 +95,12 @@ export function selectDeck(game, deck) {
   return { ...game, round, savedRounds };
 }
 
-export function answer(game, choice) {
+export function answer(game: Game, choice: Answer): Game {
   const { round, stats } = game;
   if (round.complete || round.answers.length > round.index) return game;
 
   const question = round.questions[round.index];
-  const glyph = bySound.get(question.romaji)[question.script];
+  const glyph = getGlyph(question);
   const answeredRound = { ...round, answers: [...round.answers, choice] };
   return {
     ...game,
@@ -83,7 +115,7 @@ export function answer(game, choice) {
   };
 }
 
-export function advance(game) {
+export function advance(game: Game): Game {
   const { round } = game;
   if (round.complete || round.answers.length <= round.index) return game;
   if (round.index < round.questions.length - 1) {

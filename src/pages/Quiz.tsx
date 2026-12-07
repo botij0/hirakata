@@ -1,9 +1,28 @@
 import { useEffect } from 'react';
-import { PanelHeading } from '../components/ArcadeLayout.jsx';
-import { Icon, Pixel } from '../components/Icons.jsx';
-import { bySound, decks } from '../kana.js';
+import type { RefObject } from 'react';
+import { PanelHeading } from '../components/ArcadeLayout';
+import { Icon, Pixel } from '../components/Icons';
+import { decks, getGlyph } from '../kana';
+import type { Answer, Round } from '../game';
 
-function AnswerButton({ option, index, solution, choice, answered, onAnswer }) {
+interface QuizProps {
+  round: Round;
+  boardRef: RefObject<HTMLDivElement | null>;
+  nextButtonRef: RefObject<HTMLButtonElement | null>;
+  onAnswer: (choice: Answer) => void;
+  onAdvance: () => void;
+}
+
+interface AnswerButtonProps {
+  option: string;
+  index: number;
+  solution: string;
+  choice: Answer | undefined;
+  answered: boolean;
+  onAnswer: QuizProps['onAnswer'];
+}
+
+function AnswerButton({ option, index, solution, choice, answered, onAnswer }: AnswerButtonProps) {
   let status = '';
   if (answered) {
     status = 'quiet';
@@ -19,24 +38,24 @@ function AnswerButton({ option, index, solution, choice, answered, onAnswer }) {
   );
 }
 
-export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }) {
+export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: QuizProps) {
   const question = round.questions[round.index];
-  const glyph = bySound.get(question.romaji)[question.script];
+  const glyph = getGlyph(question);
   const scriptName = decks[question.script].name;
   const answered = round.answers.length > round.index;
-  const choice = round.answers[round.index];
+  const choice = answered ? round.answers[round.index] : undefined;
   const correct = choice === question.romaji;
   const feedback = correct ? 'Correct! You got it.' : `The sound is "${question.romaji}".`;
   const announcement = correct ? 'Correct! Ten XP.' : `${glyph} is ${question.romaji}.`;
 
   useEffect(() => {
-    function handleKey(event) {
+    function handleKey(event: KeyboardEvent) {
       if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
       if (!answered && /^[1-4]$/.test(event.key)) {
         event.preventDefault();
         onAnswer(question.options[Number(event.key) - 1]);
       } else if (answered && event.key === 'Enter' &&
-          (event.target === nextButtonRef.current || !event.target.closest('button, a'))) {
+          (event.target === nextButtonRef.current || (event.target instanceof Element && !event.target.closest('button, a')))) {
         event.preventDefault();
         onAdvance();
       }

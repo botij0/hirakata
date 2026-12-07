@@ -52,7 +52,9 @@ const paths = {
   trophy: <path d="M7 3h10v6a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v5m-4 2h8" />,
 };
 
-export function Icon({ name, size = 20 }) {
+export type IconName = keyof typeof paths;
+
+export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return (
     <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -77,8 +79,8 @@ const sprites = {
   },
 };
 
-export function Pixel({ name, size }) {
-  const { palette, rows } = sprites[name];
+export function Pixel({ name, size }: { name: keyof typeof sprites; size: number }) {
+  const { palette, rows }: { palette: Record<string, string>; rows: string[] } = sprites[name];
   return (
     <svg width={size} height={size} viewBox={`0 0 ${rows[0].length} ${rows.length}`}
       shapeRendering="crispEdges" aria-hidden="true">

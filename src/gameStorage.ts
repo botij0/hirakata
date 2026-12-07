@@ -1,0 +1,78 @@
+import { createGame } from './game';
+import type { Game, Question, Round } from './game';
+import { bySound, deckIds, scripts } from './kana';
+import type { Deck } from './kana';
+
+const key = 'kana-arcade-v1';
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+function isCount(value: unknown): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
+}
+
+function isDeck(value: unknown): value is Deck {
+  return deckIds.some(deck => deck === value);
+}
+
+function isSound(value: unknown): value is string {
+  return typeof value === 'string' && bySound.has(value);
+}
+
+function isQuestion(value: unknown): value is Question {
+  return isRecord(value) && isSound(value.romaji) && scripts.some(script => script === value.script)
+    && Array.isArray(value.options) && value.options.length === 4 && value.options.every(isSound)
+    && new Set(value.options).size === 4 && value.options.includes(value.romaji);
+}
+
+function isRound(value: unknown): value is Round {
+  if (!isRecord(value) || !isDeck(value.deck) || !Array.isArray(value.questions)
+    || !value.questions.every(isQuestion) || !isCount(value.index) || value.index >= value.questions.length
+    || !Array.isArray(value.answers) || typeof value.complete !== 'boolean') return false;
+
+  const { answers, complete, index, questions } = value;
+  return (answers.length === index || answers.length === index + 1)
+    && (!complete || answers.length === questions.length)
+    && answers.every((answer: unknown, i) => answer === null
+      || (typeof answer === 'string' && questions[i].options.includes(answer)));
+}
+
+function isStats(value: unknown): value is Game['stats'] {
+  return isRecord(value) && isCount(value.answered) && isCount(value.correct)
+    && isCount(value.bestStreak) && isCount(value.rounds)
+    && isRecord(value.characters) && Object.values(value.characters).every(isCount);
+}
+
+function isRoundResult(value: unknown): value is Game['history'][number] {
+  return isRecord(value) && isDeck(value.deck) && isCount(value.total)
+    && isCount(value.correct) && isCount(value.date);
+}
+
+function isSavedRound([deck, round]: [string, unknown]): boolean {
+  return isDeck(deck) && isRound(round) && round.deck === deck;
+}
+
+function isGame(value: unknown): value is Game {
+  return isRecord(value) && value.version === 1 && typeof value.sound === 'boolean'
+    && isRound(value.round) && isStats(value.stats)
+    && Array.isArray(value.history) && value.history.every(isRoundResult)
+    && (value.savedRounds === undefined
+      || (isRecord(value.savedRounds) && Object.entries(value.savedRounds).every(isSavedRound)));
+}
+
+export function loadGame(): Game {
+  try {
+    const saved = localStorage.getItem(key);
+    if (saved !== null) {
+      const state: unknown = JSON.parse(saved);
+      if (isGame(state)) return state;
+    }
+  } catch { /* Storage can be unavailable or contain invalid JSON. */ }
+  return createGame();
+}
+
+export function saveGame(game: Game): void {
+  try { localStorage.setItem(key, JSON.stringify(game)); } catch { /* Practice also works in memory. */ }
+}

@@ -1,4 +1,6 @@
-import { Icon, Pixel } from './Icons.jsx';
+import type { ReactNode } from 'react';
+import { Icon, Pixel } from './Icons';
+import type { IconName } from './Icons';
 
 const pages = {
   practice: {
@@ -13,9 +15,17 @@ const pages = {
     title: 'Progress', icon: 'stats', mode: 'Player record',
     heading: 'Your progress', description: 'Your rounds, streaks, and characters practiced.',
   },
-};
+} satisfies Record<string, { title: string; icon: IconName; mode: string; heading: string; description: string }>;
 
-export function Header({ page, sound, xp, onToggleSound }) {
+type Page = keyof typeof pages;
+interface HeaderProps {
+  page: Page;
+  sound: boolean;
+  xp: number;
+  onToggleSound: () => void;
+}
+
+export function Header({ page, sound, xp, onToggleSound }: HeaderProps) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
@@ -44,7 +54,7 @@ export function Header({ page, sound, xp, onToggleSound }) {
   );
 }
 
-export function Hero({ page }) {
+export function Hero({ page }: { page: Page }) {
   const { heading, icon, mode, description } = pages[page];
   return (
     <section className="hero">
@@ -57,6 +67,6 @@ export function Hero({ page }) {
   );
 }
 
-export function PanelHeading({ icon, children }) {
+export function PanelHeading({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return <h2 className="panel-heading">{icon}<span>{children}</span></h2>;
 }

@@ -1,35 +1,50 @@
 import { useLayoutEffect, useRef } from 'react';
-import { Icon, Pixel } from '../components/Icons.jsx';
-import { PanelHeading } from '../components/ArcadeLayout.jsx';
-import { decks } from '../kana.js';
-import { roundStats, xpPerHit } from '../game.js';
-import { Quiz } from './Quiz.jsx';
+import type { RefObject } from 'react';
+import { Icon, Pixel } from '../components/Icons';
+import type { IconName } from '../components/Icons';
+import { PanelHeading } from '../components/ArcadeLayout';
+import { deckIds, decks } from '../kana';
+import type { Deck } from '../kana';
+import { roundStats, xpPerHit } from '../game';
+import type { Answer, Round } from '../game';
+import { Quiz } from './Quiz';
 
-function PracticeDeck({ activeDeck, onSelect }) {
+interface PracticeProps {
+  round: Round;
+  onAnswer: (choice: Answer) => void;
+  onAdvance: () => void;
+  onRestart: (reviewMissed: boolean) => void;
+  onSelectDeck: (deck: Deck) => void;
+}
+
+function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: PracticeProps['onSelectDeck'] }) {
   return (
     <section className="panel deck-panel">
       <PanelHeading icon={<Icon name="deck" size={21} />}>Practice deck</PanelHeading>
       <div className="deck-options" role="group" aria-label="Choose a practice deck">
-        {Object.entries(decks).map(([id, deck]) => (
-          <button key={id} className={`deck-option ${id}`} data-deck={id} aria-pressed={id === activeDeck}
-            onClick={() => onSelect(id)}>
-            <span className="deck-symbol" lang="ja">{deck.symbol}</span>
-            <span className="deck-details">
-              <strong>{deck.name}</strong>
-              <small>{id === 'mixed' ? 'Both scripts' : `${deck.count} characters`}</small>
-            </span>
-            <span className="radio">{id === activeDeck && <Icon name="check" size={12} />}</span>
-          </button>
-        ))}
+        {deckIds.map(id => {
+          const deck = decks[id];
+          return (
+            <button key={id} className={`deck-option ${id}`} data-deck={id} aria-pressed={id === activeDeck}
+              onClick={() => onSelect(id)}>
+              <span className="deck-symbol" lang="ja">{deck.symbol}</span>
+              <span className="deck-details">
+                <strong>{deck.name}</strong>
+                <small>{id === 'mixed' ? 'Both scripts' : `${deck.count} characters`}</small>
+              </span>
+              <span className="radio">{id === activeDeck && <Icon name="check" size={12} />}</span>
+            </button>
+          );
+        })}
       </div>
     </section>
   );
 }
 
-function SessionStats({ round }) {
+function SessionStats({ round }: Pick<PracticeProps, 'round'>) {
   const { correct, streak } = roundStats(round);
   const accuracy = round.answers.length ? `${Math.round(correct * 100 / round.answers.length)}%` : '—';
-  const items = [
+  const items: [IconName, string, number | string, string][] = [
     ['target', 'Correct', correct, 'mint'],
     ['flame', 'Streak', streak, 'peach'],
     ['stats', 'Accuracy', accuracy, 'lilac'],
@@ -51,7 +66,9 @@ function SessionStats({ round }) {
   );
 }
 
-function RoundSummary({ round, headingRef, onRestart }) {
+function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'round' | 'onRestart'> & {
+  headingRef: RefObject<HTMLHeadingElement | null>;
+}) {
   const { correct, best } = roundStats(round);
   const missed = round.questions.length - correct;
   return (
@@ -77,35 +94,39 @@ function RoundSummary({ round, headingRef, onRestart }) {
   );
 }
 
-export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }) {
-  const boardRef = useRef(null);
-  const nextButtonRef = useRef(null);
-  const pendingFocus = useRef(null);
+export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }: PracticeProps) {
+  const boardRef = useRef<HTMLDivElement>(null);
+  const summaryRef = useRef<HTMLHeadingElement>(null);
+  const nextButtonRef = useRef<HTMLButtonElement>(null);
+  const pendingFocus = useRef<'next' | 'question' | null>(null);
 
   useLayoutEffect(() => {
-    pendingFocus.current?.current?.focus({ preventScroll: true });
+    if (pendingFocus.current === 'next') nextButtonRef.current?.focus({ preventScroll: true });
+    if (pendingFocus.current === 'question') {
+      (summaryRef.current ?? boardRef.current)?.focus({ preventScroll: true });
+    }
     pendingFocus.current = null;
   }, [round]);
 
-  function submitAnswer(choice) {
-    pendingFocus.current = nextButtonRef;
+  function submitAnswer(choice: Answer) {
+    pendingFocus.current = 'next';
     onAnswer(choice);
   }
 
   function nextCharacter() {
-    pendingFocus.current = boardRef;
+    pendingFocus.current = 'question';
     onAdvance();
   }
 
-  function restart(reviewMissed) {
-    pendingFocus.current = boardRef;
+  function restart(reviewMissed: boolean) {
+    pendingFocus.current = 'question';
     onRestart(reviewMissed);
   }
 
   return (
     <div className="practice-layout">
       {round.complete
-        ? <RoundSummary round={round} headingRef={boardRef} onRestart={restart} />
+        ? <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />
         : <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
             onAnswer={submitAnswer} onAdvance={nextCharacter} />}
       <aside>

@@ -1,10 +1,12 @@
-import { PanelHeading } from '../components/ArcadeLayout.jsx';
-import { Icon, Pixel } from '../components/Icons.jsx';
-import { xpPerHit } from '../game.js';
-import { decks } from '../kana.js';
+import { PanelHeading } from '../components/ArcadeLayout';
+import { Icon, Pixel } from '../components/Icons';
+import type { IconName } from '../components/Icons';
+import { xpPerHit } from '../game';
+import type { Game } from '../game';
+import { decks } from '../kana';
 
-export function Progress({ stats, history }) {
-  const metrics = [
+export function Progress({ stats, history }: Pick<Game, 'stats' | 'history'>) {
+  const metrics: [IconName | 'coin', string, number | string][] = [
     ['coin', 'Total XP', stats.correct * xpPerHit],
     ['flame', 'Best streak', stats.bestStreak],
     ['trophy', 'Rounds finished', stats.rounds],

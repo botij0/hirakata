@@ -1,17 +1,20 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
-import { Header, Hero } from './components/ArcadeLayout.jsx';
-import { advance, answer, loadGame, newRound, saveGame, selectDeck, xpPerHit } from './game.js';
-import { Practice } from './pages/Practice.jsx';
-import { KanaChart } from './pages/KanaChart.jsx';
-import { Progress } from './pages/Progress.jsx';
-import { chime } from './sound.js';
+import { Header, Hero } from './components/ArcadeLayout';
+import { advance, answer, newRound, selectDeck, xpPerHit } from './game';
+import type { Answer } from './game';
+import { loadGame, saveGame } from './gameStorage';
+import type { Deck, Script } from './kana';
+import { Practice } from './pages/Practice';
+import { KanaChart } from './pages/KanaChart';
+import { Progress } from './pages/Progress';
+import { chime } from './sound';
 
 function currentPage() {
   const hash = window.location.hash.slice(1);
-  return ['chart', 'progress'].includes(hash) ? hash : 'practice';
+  return hash === 'chart' || hash === 'progress' ? hash : 'practice';
 }
 
-function subscribeToPage(onChange) {
+function subscribeToPage(onChange: () => void) {
   function navigate() {
     onChange();
     window.scrollTo(0, 0);
@@ -27,7 +30,7 @@ function subscribeToPage(onChange) {
 export function App() {
   const [game, setGame] = useState(loadGame);
   const page = useSyncExternalStore(subscribeToPage, currentPage);
-  const [chartScript, setChartScript] = useState(game.round.deck === 'katakana' ? 'katakana' : 'hiragana');
+  const [chartScript, setChartScript] = useState<Script>(game.round.deck === 'katakana' ? 'katakana' : 'hiragana');
 
   useEffect(() => { saveGame(game); }, [game]);
 
@@ -36,7 +39,7 @@ export function App() {
     setGame({ ...game, sound: !game.sound });
   }
 
-  function submitAnswer(choice) {
+  function submitAnswer(choice: Answer) {
     const next = answer(game, choice);
     if (game.sound && choice !== null && next !== game) {
       chime(choice === game.round.questions[game.round.index].romaji);
@@ -44,17 +47,17 @@ export function App() {
     setGame(next);
   }
 
-  function restart(reviewMissed) {
+  function restart(reviewMissed: boolean) {
     const { round } = game;
     const review = reviewMissed ? round.questions.filter((q, i) => q.romaji !== round.answers[i]) : null;
     setGame({ ...game, round: newRound(round.deck, review) });
   }
 
-  function chooseDeck(deck) {
+  function chooseDeck(deck: Deck) {
     setGame(selectDeck(game, deck));
   }
 
-  function practiceScript(script) {
+  function practiceScript(script: Script) {
     chooseDeck(script);
     window.location.hash = 'practice';
   }
