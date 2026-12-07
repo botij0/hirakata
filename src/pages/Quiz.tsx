@@ -2,7 +2,8 @@ import { useEffect, useEffectEvent } from 'react';
 import type { RefObject } from 'react';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { Icon, Pixel } from '../components/Icons';
-import { decks, getGlyph } from '../kana';
+import { decks, getGlyph, getKana } from '../kana';
+import { isCorrectAnswer } from '../game';
 import type { Answer, Round } from '../game';
 import { TypedAnswer } from './TypedAnswer';
 
@@ -35,7 +36,7 @@ function AnswerButton({ option, index, solution, choice, answered, onAnswer }: A
   }
   return (
     <button className={`answer ${status}`} data-answer={index} disabled={answered} onClick={() => onAnswer(option)}>
-      <kbd>{index + 1}</kbd><span>{option}</span>
+      <kbd>{index + 1}</kbd><span>{getKana(option).romaji}</span>
       {status === 'right' && <Icon name="check" size={17} />}
       {status === 'wrong' && <Icon name="close" size={17} />}
     </button>
@@ -48,12 +49,13 @@ export function Quiz({ round, boardRef, nextButtonRef, inputRef, onAnswer, onAdv
   const scriptName = decks[question.script].name;
   const answered = round.answers.length > round.index;
   const choice = answered ? round.answers[round.index] : undefined;
-  const correct = choice === question.romaji;
+  const correct = isCorrectAnswer(question, choice, round.mode);
+  const reading = getKana(question.romaji).romaji;
   const typing = round.mode === 'typing';
   const needsContinue = answered && !correct;
   const lastQuestion = round.index === round.questions.length - 1;
-  const feedback = correct ? 'Correct! You got it.' : `The sound is "${question.romaji}".`;
-  const announcement = correct ? 'Correct! Ten XP.' : `${glyph} is ${question.romaji}.`;
+  const feedback = correct ? 'Correct! You got it.' : `The sound is "${reading}".`;
+  const announcement = correct ? 'Correct! Ten XP.' : `${glyph} is ${reading}.`;
   const autoAdvance = useEffectEvent(onAdvance);
 
   useEffect(() => {
@@ -97,13 +99,13 @@ export function Quiz({ round, boardRef, nextButtonRef, inputRef, onAnswer, onAdv
         aria-label={`${scriptName} character ${glyph}`}>
         <i className="corner tl" /><i className="corner tr" /><i className="corner bl" /><i className="corner br" />
         <span className="script-label">{scriptName}</span>
-        <span className="character" lang="ja">{glyph}</span>
+        <span className={glyph.length > 1 ? 'character combination' : 'character'} lang="ja">{glyph}</span>
       </div>
       <h3 className={`prompt ${answered ? (correct ? 'positive' : 'correction') : ''}`}>
         {answered && <Icon name={correct ? 'check' : 'deck'} size={17} />}
         {answered ? feedback : typing ? 'Type the sound' : 'Which sound is this?'}
       </h3>
-      {typing ? <TypedAnswer question={question} choice={choice} inputRef={inputRef} onAnswer={onAnswer} /> : (
+      {typing ? <TypedAnswer question={question} choice={choice} correct={correct} inputRef={inputRef} onAnswer={onAnswer} /> : (
         <div className="answers">
           {question.options.map((option, i) => (
             <AnswerButton key={option} option={option} index={i} solution={question.romaji} choice={choice}

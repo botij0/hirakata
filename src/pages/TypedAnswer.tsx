@@ -5,16 +5,17 @@ import type { Answer, Question } from '../game';
 interface TypedAnswerProps {
   question: Question;
   choice: Answer | undefined;
+  correct: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
   onAnswer: (choice: Answer) => void;
 }
 
-export function TypedAnswer({ question, choice, inputRef, onAnswer }: TypedAnswerProps) {
+export function TypedAnswer({ question, choice, correct, inputRef, onAnswer }: TypedAnswerProps) {
   const [draft, setDraft] = useState<{ question: Question; text: string }>();
   const answered = choice !== undefined;
   const text = draft?.question === question ? draft.text : '';
   const reading = text.trim().toLowerCase();
-  const status = !answered || choice === null ? '' : choice === question.romaji ? 'right' : 'wrong';
+  const status = !answered || choice === null ? '' : correct ? 'right' : 'wrong';
 
   return (
     <form className={`typed-answer ${status}`} onSubmit={event => {

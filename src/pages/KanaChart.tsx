@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import { Icon } from '../components/Icons';
 import type { MouseEvent } from 'react';
-import { chart, decks, kana, scripts } from '../kana';
+import { decks, kana, kanaSections, scripts } from '../kana';
 import type { Kana, Script } from '../kana';
 
 interface KanaChartProps {
@@ -45,10 +45,11 @@ function CharacterDialog({ item, script, onClose, onPractice }: CharacterDialogP
           </button>
           <h2 id="modal-title">The sound "{item.romaji}"</h2>
           <div className="pair">
-            {scripts.map(s => (
+            {scripts.filter(s => item[s]).map(s => (
               <div key={s}><span lang="ja">{item[s]}</span><strong>{decks[s].name}</strong></div>
             ))}
           </div>
+          {item.alternate && <p className="kana-note">In Type answer mode, "{item.alternate}" also works for this spelling.</p>}
           <button className="primary-btn" data-practice-script={script} onClick={practice}>
             <Icon name="gamepad" size={18} /> Practice {decks[script].name}
           </button>
@@ -62,9 +63,20 @@ export function KanaChart({ script, onScriptChange, onPractice }: KanaChartProps
   const [query, setQuery] = useState('');
   const [selected, setSelected] = useState<Kana | null>(null);
   const term = query.trim().toLowerCase();
-  const tiles = term
-    ? kana.filter(item => item.romaji.includes(term) || item.hiragana.includes(term) || item.katakana.includes(term))
-    : chart.flat();
+  const matches = term ? kana.filter(item => item[script] && (
+    item.romaji.includes(term) || item.alternate?.includes(term)
+    || item.hiragana?.includes(term) || item.katakana.includes(term)
+  )) : [];
+
+  function tile(item: Kana | null, index: number) {
+    if (!item) return <span key={index} className="empty-tile" aria-hidden="true" />;
+    return (
+      <button key={item.id} className="kana-tile" data-kana={item.id} onClick={() => setSelected(item)}
+        aria-label={`${item[script]}, ${item.romaji}, show character details`}>
+        <span lang="ja">{item[script]}</span><small>{item.romaji}</small>
+      </button>
+    );
+  }
 
   return (
     <section className="panel chart-panel">
@@ -80,14 +92,20 @@ export function KanaChart({ script, onScriptChange, onPractice }: KanaChartProps
             value={query} onChange={event => setQuery(event.target.value)} />
         </label>
       </div>
-      <div id="chart-grid" className="chart-grid">
-        {tiles.map((item, index) => item ? (
-          <button key={item.romaji} className="kana-tile" data-kana={item.romaji} onClick={() => setSelected(item)}
-            aria-label={`${item[script]}, ${item.romaji}, show both scripts`}>
-            <span lang="ja">{item[script]}</span><small>{item.romaji}</small>
-          </button>
-        ) : <span key={index} className="empty-tile" aria-hidden="true" />)}
-        {tiles.length === 0 && <p className="empty-search">No matches. Try a kana or a sound like "shi".</p>}
+      <div id="chart-grid" className="chart-sections">
+        {term ? (
+          <div className="chart-grid">
+            {matches.map(tile)}
+            {!matches.length && <p className="empty-search">No matches. Try a kana or a sound like "shi".</p>}
+          </div>
+        ) : kanaSections.filter(section => script === 'katakana' || section.id !== 'loanwords').map(section => (
+          <section className="chart-section" key={section.id}>
+            <h2>{section.name}</h2>
+            <div className={`chart-grid columns-${section.columns}`}>
+              {section.groups.flatMap(group => group.chart).flat().map(tile)}
+            </div>
+          </section>
+        ))}
       </div>
       <CharacterDialog item={selected} script={script} onClose={() => setSelected(null)} onPractice={onPractice} />
     </section>

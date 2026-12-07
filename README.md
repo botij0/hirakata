@@ -1,6 +1,6 @@
 # Kana Arcade
 
-Practice the 46 basic hiragana and 46 basic katakana. Choose a deck and enable the kana groups you want to practice. Match each character to its romaji in rounds of up to ten questions, then replay missed characters. The kana chart shows both scripts side by side for each sound.
+Practice basic hiragana and katakana, voiced kana with dakuten, P sounds with handakuten, and yōon combinations. The katakana deck also includes loanword sounds. Choose a deck and enable the kana groups you want to practice. Match each character to its romaji in rounds of up to ten questions, then replay missed characters. The kana chart shows the available spellings for each reading.
 
 ## Run locally
 
@@ -24,3 +24,8 @@ In Multiple choice, click an answer or press its number. In Type answer, enter t
 Vite serves the React app. `src/App.tsx` owns the saved game and defines the React Router routes. The screens live in `src/pages/` and share the arcade layout and icons in `src/components/`. Round generation and scoring live in `src/game.ts`. Browser storage lives in `src/gameStorage.ts`.
 
 The app uses hash routes (`#/practice`, `#/chart`, and `#/progress`) so direct links work on static hosting.
+
+## Kana references
+
+- [Japan Fact Sheet kana charts](https://web-japan.org/factsheet/ch/pdf/ch19_language.pdf#page=5)
+- [Agency for Cultural Affairs loanword kana tables](https://www.bunka.go.jp/kokugo_nihongo/sisaku/joho/joho/kijun/naikaku/gairai/honbun01.html)

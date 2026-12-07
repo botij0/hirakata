@@ -5,7 +5,7 @@ import type { IconName } from '../components/Icons';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { deckIds, decks } from '../kana';
 import type { Deck, Group } from '../kana';
-import { practiceModes, roundStats, xpPerHit } from '../game';
+import { isCorrectAnswer, practiceModes, roundStats, xpPerHit } from '../game';
 import type { Answer, PracticeMode, Round } from '../game';
 import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
@@ -38,7 +38,7 @@ function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }
               <span className="deck-symbol" lang="ja">{deck.symbol}</span>
               <span className="deck-details">
                 <strong>{deck.name}</strong>
-                <small>{id === 'mixed' ? 'Both scripts' : `${deck.count} characters`}</small>
+                <small>{id === 'mixed' ? 'Both scripts' : `${deck.count} kana`}</small>
               </span>
               <span className="radio">{id === activeDeck && <Icon name="check" size={12} />}</span>
             </button>
@@ -125,7 +125,7 @@ export function Practice({
 
   function submitAnswer(choice: Answer) {
     const keepInputFocus = mode === 'typing' && document.activeElement === inputRef.current
-      && choice === round?.questions[round.index].romaji;
+      && round && isCorrectAnswer(round.questions[round.index], choice, mode);
     if (!keepInputFocus) pendingFocus.current = 'next';
     onAnswer(choice);
   }
