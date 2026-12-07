@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import type { RefObject } from 'react';
-import type { Answer, Question } from '../game';
+import type { Prompt } from '../game';
 
 interface TypedAnswerProps {
-  question: Question;
-  choice: Answer | undefined;
+  prompt: Prompt;
+  choice: string | null | undefined;
   correct: boolean;
   inputRef: RefObject<HTMLInputElement | null>;
-  onAnswer: (choice: Answer) => void;
+  onAnswer: (text: string) => void;
 }
 
-export function TypedAnswer({ question, choice, correct, inputRef, onAnswer }: TypedAnswerProps) {
-  const [draft, setDraft] = useState<{ question: Question; text: string }>();
+export function TypedAnswer({ prompt, choice, correct, inputRef, onAnswer }: TypedAnswerProps) {
+  const [draft, setDraft] = useState<{ prompt: Prompt; text: string }>();
   const answered = choice !== undefined;
-  const text = draft?.question === question ? draft.text : '';
+  const text = draft?.prompt === prompt ? draft.text : '';
   const reading = text.trim().toLowerCase();
   const status = !answered || choice === null ? '' : correct ? 'right' : 'wrong';
 
@@ -23,9 +23,9 @@ export function TypedAnswer({ question, choice, correct, inputRef, onAnswer }: T
       if (!answered && reading) onAnswer(reading);
     }}>
       <input ref={inputRef} type="text" aria-label="Romaji answer" placeholder="Type the romaji"
-        value={answered ? choice ?? '' : text} readOnly={answered} maxLength={24}
+        value={answered ? choice ?? '' : text} readOnly={answered} maxLength={80}
         autoComplete="off" autoCapitalize="none" spellCheck={false} enterKeyHint="go"
-        onChange={event => setDraft({ question, text: event.currentTarget.value })}
+        onChange={event => setDraft({ prompt, text: event.currentTarget.value })}
         onKeyDown={event => {
           if (event.key === 'Enter' && (event.repeat || event.nativeEvent.isComposing)) event.preventDefault();
         }} />

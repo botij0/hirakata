@@ -131,8 +131,8 @@ export function getKana(id: string): Kana {
   return item;
 }
 
-export function getGlyph(card: { romaji: string; script: Script }): string {
-  const glyph = getKana(card.romaji)[card.script];
-  if (!glyph) throw new Error(`Kana ${card.romaji} is unavailable in ${card.script}`);
+export function getGlyph(card: { kanaId: string; script: Script }): string {
+  const glyph = getKana(card.kanaId)[card.script];
+  if (!glyph) throw new Error(`Kana ${card.kanaId} is unavailable in ${card.script}`);
   return glyph;
 }

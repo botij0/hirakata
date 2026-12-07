@@ -10,7 +10,7 @@ export function Progress({ stats, history }: Pick<Game, 'stats' | 'history'>) {
   const metrics: [IconName | 'coin', string, number | string][] = [
     ['coin', 'Total XP', stats.correct * xpPerHit],
     ['flame', 'Best streak', stats.bestStreak],
-    ['trophy', 'Rounds finished', stats.rounds],
+    ['trophy', 'Best level', stats.bestLevel],
     ['grid', 'Kana practiced', `${Object.keys(stats.characters).length} / ${decks.mixed.count}`],
   ];
   return (
@@ -26,25 +26,26 @@ export function Progress({ stats, history }: Pick<Game, 'stats' | 'history'>) {
         ))}
       </div>
       <section className="panel history-panel">
-        <PanelHeading icon={<Icon name="gamepad" />}>Recent rounds</PanelHeading>
         {history.length > 0 ? (
-          <ul className="history-list">
-            {history.map(item => (
-              <li key={item.date}>
-                <span className="history-deck">
-                  <span className="history-glyph" lang="ja">{decks[item.deck].symbol}</span>
-                  <strong>{decks[item.deck].name}</strong>
-                </span>
-                <span>{new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
-                <b>{item.correct} / {item.total}</b>
-              </li>
-            ))}
-          </ul>
+          <>
+            <PanelHeading icon={<Icon name="gamepad" />}>Past rounds</PanelHeading>
+            <ul className="history-list">
+              {history.map(item => (
+                <li key={item.date}>
+                  <span className="history-deck">
+                    <span className="history-glyph" lang="ja">{decks[item.deck].symbol}</span>
+                    <strong>{decks[item.deck].name}</strong>
+                  </span>
+                  <span>{new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                  <b>{item.correct} / {item.total}</b>
+                </li>
+              ))}
+            </ul>
+          </>
         ) : (
           <div className="empty-state">
             <Pixel name="joystick" size={48} />
-            <h3>Your first round starts in the dojo.</h3>
-            <p>Finish a round to see your score here.</p>
+            <h3>{stats.answered ? "Keep your streak going" : "Your first guess starts in the dojo"}</h3>
             <Link className="primary-btn" to="/practice">Go to practice</Link>
           </div>
         )}

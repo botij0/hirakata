@@ -1,6 +1,6 @@
 # Kana Arcade
 
-Practice basic hiragana and katakana, voiced kana with dakuten, P sounds with handakuten, and yōon combinations. The katakana deck also includes loanword sounds. Choose a deck and enable the kana groups you want to practice. Match each character to its romaji in rounds of up to ten questions, then replay missed characters. The kana chart shows the available spellings for each reading.
+Practice basic hiragana and katakana, voiced kana with dakuten, P sounds with handakuten, and yōon combinations. The katakana deck also includes loanword sounds. Choose a deck and enable the kana groups you want to practice. Practice as long as you like. Ten correct guesses in a row add one kana to each prompt, up to ten kana. A miss or skip drops you one level and resets your streak. The kana chart shows the available spellings for each reading.
 
 ## Run locally
 
@@ -17,7 +17,7 @@ Run `npm run lint` for ESLint or `npm run typecheck` to check TypeScript on its 
 
 ## Controls
 
-In Multiple choice, click an answer or press its number. In Type answer, enter the romaji and press **Enter** or **Check answer**. Correct answers advance automatically. After a miss or skip, press **Enter** or use the continue button when you're ready. The speaker button toggles game sounds. Each correct answer earns 10 XP. Practice rounds and progress are saved in the current browser.
+In Multiple choice, click an answer or press its number. In Type answer, enter the romaji in order, with or without spaces, and press **Enter** or **Check answer**. Correct answers advance automatically. After a miss or skip, press **Enter** or use the continue button when you're ready. The speaker button toggles game sounds. Each correct answer earns 10 XP. Practice sessions and progress are saved in the current browser.
 
 ## App structure
 

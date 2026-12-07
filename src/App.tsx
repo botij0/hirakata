@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Header, Page } from './components/ArcadeLayout';
-import { advance, answer, isCorrectAnswer, newRound, roundGroups, selectPractice, xpPerHit } from './game';
+import { advance, answer, selectPractice, xpPerHit } from './game';
 import type { Answer, PracticeMode } from './game';
 import { loadGame, saveGame } from './gameStorage';
 import type { Deck, Group, Script } from './kana';
@@ -12,11 +12,11 @@ import { chime } from './sound';
 
 export function App() {
   const [game, setGame] = useState(loadGame);
-  const [chartScript, setChartScript] = useState<Script>(game.round.deck === 'katakana' ? 'katakana' : 'hiragana');
+  const [chartScript, setChartScript] = useState<Script>(game.run.deck === 'katakana' ? 'katakana' : 'hiragana');
   const { pathname } = useLocation();
-  const deck = game.pausedDeck ?? game.round.deck;
-  const groups = game.pausedDeck ? [] : roundGroups(game.round);
-  const mode = game.pausedMode ?? game.round.mode ?? 'choice';
+  const deck = game.paused?.deck ?? game.run.deck;
+  const groups = game.paused ? [] : game.run.groups;
+  const mode = game.paused?.mode ?? game.run.mode;
   const navigate = useNavigate();
 
   useEffect(() => { saveGame(game); }, [game]);
@@ -27,18 +27,11 @@ export function App() {
     setGame({ ...game, sound: !game.sound });
   }
 
-  function submitAnswer(choice: Answer) {
-    const next = answer(game, choice);
-    if (game.sound && choice !== null && next !== game) {
-      chime(isCorrectAnswer(game.round.questions[game.round.index], choice, game.round.mode));
-    }
+  function submitAnswer(attempt: Answer) {
+    const next = answer(game, attempt);
+    if (next === game) return;
+    if (game.sound && attempt.kind !== 'skip' && next.run.feedback) chime(next.run.feedback.correct);
     setGame(next);
-  }
-
-  function restart(reviewMissed: boolean) {
-    const { round } = game;
-    const review = reviewMissed ? round.questions.filter((q, i) => !isCorrectAnswer(q, round.answers[i], round.mode)) : undefined;
-    setGame({ ...game, round: newRound({ deck: round.deck, groups: roundGroups(round), mode, review }) });
   }
 
   function chooseDeck(nextDeck: Deck) {
@@ -64,8 +57,8 @@ export function App() {
       <Routes>
         <Route path="/practice" element={
           <Page page="practice">
-            <Practice round={game.pausedDeck ? null : game.round} deck={deck} groups={groups} mode={mode}
-              onAnswer={submitAnswer} onAdvance={() => setGame(advance)} onRestart={restart}
+            <Practice run={game.paused ? null : game.run} deck={deck} groups={groups} mode={mode}
+              onAnswer={submitAnswer} onAdvance={() => setGame(advance)}
               onSelectDeck={chooseDeck} onSelectGroups={chooseGroups} onSelectMode={chooseMode} />
           </Page>
         } />
