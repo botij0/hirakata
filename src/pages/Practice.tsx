@@ -101,7 +101,9 @@ export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }
   const pendingFocus = useRef<'next' | 'question' | null>(null);
 
   useLayoutEffect(() => {
-    if (pendingFocus.current === 'next') nextButtonRef.current?.focus({ preventScroll: true });
+    if (pendingFocus.current === 'next') {
+      (nextButtonRef.current ?? boardRef.current)?.focus({ preventScroll: true });
+    }
     if (pendingFocus.current === 'question') {
       (summaryRef.current ?? boardRef.current)?.focus({ preventScroll: true });
     }
@@ -114,7 +116,10 @@ export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }
   }
 
   function nextCharacter() {
-    pendingFocus.current = 'question';
+    const focused = document.activeElement;
+    if (focused === document.body || focused === boardRef.current || focused === nextButtonRef.current) {
+      pendingFocus.current = 'question';
+    }
     onAdvance();
   }
 
