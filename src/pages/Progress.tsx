@@ -1,3 +1,4 @@
+import { Link } from 'react-router';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { Icon, Pixel } from '../components/Icons';
 import type { IconName } from '../components/Icons';
@@ -44,7 +45,7 @@ export function Progress({ stats, history }: Pick<Game, 'stats' | 'history'>) {
             <Pixel name="joystick" size={48} />
             <h3>Your first round starts in the dojo.</h3>
             <p>Finish a round to see your score here.</p>
-            <a className="primary-btn" href="#practice">Go to practice</a>
+            <Link className="primary-btn" to="/practice">Go to practice</Link>
           </div>
         )}
       </section>

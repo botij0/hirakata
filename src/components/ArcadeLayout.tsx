@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { Link, NavLink } from 'react-router';
 import { Icon, Pixel } from './Icons';
 import type { IconName } from './Icons';
 
@@ -19,24 +20,23 @@ const pages = {
 
 type Page = keyof typeof pages;
 interface HeaderProps {
-  page: Page;
   sound: boolean;
   xp: number;
   onToggleSound: () => void;
 }
 
-export function Header({ page, sound, xp, onToggleSound }: HeaderProps) {
+export function Header({ sound, xp, onToggleSound }: HeaderProps) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <a className="brand" href="#practice" aria-label="Kana Arcade home">
+        <Link className="brand" to="/practice" aria-label="Kana Arcade home">
           <Pixel name="cat" size={39} /><span>Kana Arcade</span>
-        </a>
+        </Link>
         <nav aria-label="Main navigation">
           {Object.entries(pages).map(([id, tab]) => (
-            <a key={id} href={`#${id}`} aria-current={page === id ? 'page' : undefined}>
+            <NavLink key={id} to={`/${id}`} end>
               <Icon name={tab.icon} size={18} />{tab.title}
-            </a>
+            </NavLink>
           ))}
         </nav>
         <div className="player-tools">
@@ -54,16 +54,19 @@ export function Header({ page, sound, xp, onToggleSound }: HeaderProps) {
   );
 }
 
-export function Hero({ page }: { page: Page }) {
+export function Page({ page, children }: { page: Page; children: ReactNode }) {
   const { heading, icon, mode, description } = pages[page];
   return (
-    <section className="hero">
-      <div className="hero-copy">
-        <span className="mode"><Icon name={icon} size={15} /> {mode}</span>
-        <h1>{heading}</h1>
-        <p>{description}</p>
-      </div>
-    </section>
+    <main>
+      <section className="hero">
+        <div className="hero-copy">
+          <span className="mode"><Icon name={icon} size={15} /> {mode}</span>
+          <h1>{heading}</h1>
+          <p>{description}</p>
+        </div>
+      </section>
+      {children}
+    </main>
   );
 }
 

@@ -21,4 +21,6 @@ Click an answer or press **1–4**. Press **Enter** after answering to advance. 
 
 ## App structure
 
-Vite serves the React app. `src/App.tsx` owns the saved game and navigation. The screens live in `src/pages/` and share the arcade layout and icons in `src/components/`. Round generation and scoring live in `src/game.ts`. Browser storage lives in `src/gameStorage.ts`.
+Vite serves the React app. `src/App.tsx` owns the saved game and defines the React Router routes. The screens live in `src/pages/` and share the arcade layout and icons in `src/components/`. Round generation and scoring live in `src/game.ts`. Browser storage lives in `src/gameStorage.ts`.
+
+The app uses hash routes (`#/practice`, `#/chart`, and `#/progress`) so direct links work on static hosting.
