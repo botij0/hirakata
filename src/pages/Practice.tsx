@@ -3,23 +3,27 @@ import type { RefObject } from 'react';
 import { Icon, Pixel } from '../components/Icons';
 import type { IconName } from '../components/Icons';
 import { PanelHeading } from '../components/ArcadeLayout';
-import { batches, deckIds, decks, isBatch } from '../kana';
-import type { Batch, Deck } from '../kana';
+import { deckIds, decks } from '../kana';
+import type { Deck, Group } from '../kana';
 import { roundStats, xpPerHit } from '../game';
 import type { Answer, Round } from '../game';
+import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
 
 interface PracticeProps {
-  round: Round;
+  round: Round | null;
+  deck: Deck;
+  groups: readonly Group[];
   onAnswer: (choice: Answer) => void;
   onAdvance: () => void;
   onRestart: (reviewMissed: boolean) => void;
   onSelectDeck: (deck: Deck) => void;
-  onSelectBatch: (batch: Batch) => void;
+  onSelectGroups: (groups: readonly Group[]) => void;
 }
 
-function PracticeDeck({ round, onSelectDeck, onSelectBatch }: Pick<PracticeProps, 'round' | 'onSelectDeck' | 'onSelectBatch'>) {
-  const { deck: activeDeck, batch = 'all' } = round;
+function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }:
+  Pick<PracticeProps, 'deck' | 'groups' | 'onSelectDeck' | 'onSelectGroups'>
+) {
   return (
     <section className="panel deck-panel">
       <PanelHeading icon={<Icon name="deck" size={21} />}>Practice deck</PanelHeading>
@@ -39,27 +43,12 @@ function PracticeDeck({ round, onSelectDeck, onSelectBatch }: Pick<PracticeProps
           );
         })}
       </div>
-      <label className="batch-field">
-        <span>Question batch</span>
-        <span className="batch-control">
-          <select value={batch} onChange={event => {
-            const value = event.currentTarget.value;
-            if (isBatch(value)) onSelectBatch(value);
-          }}>
-            {Object.entries(batches).map(([id, option]) => (
-              <option key={id} value={id}>
-                {id === 'all' ? option.name : `${option.name} (${option.kana.map(item => item.romaji).join(', ')})`}
-              </option>
-            ))}
-          </select>
-          <Icon name="chevronDown" size={16} />
-        </span>
-      </label>
+      <PracticeGroups deck={activeDeck} selected={groups} onChange={onSelectGroups} />
     </section>
   );
 }
 
-function SessionStats({ round }: Pick<PracticeProps, 'round'>) {
+function SessionStats({ round }: { round: Round }) {
   const { correct, streak } = roundStats(round);
   const accuracy = round.answers.length ? `${Math.round(correct * 100 / round.answers.length)}%` : '—';
   const items: [IconName, string, number | string, string][] = [
@@ -84,7 +73,8 @@ function SessionStats({ round }: Pick<PracticeProps, 'round'>) {
   );
 }
 
-function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'round' | 'onRestart'> & {
+function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'onRestart'> & {
+  round: Round;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { correct, best } = roundStats(round);
@@ -112,7 +102,7 @@ function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'rou
   );
 }
 
-export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectBatch }: PracticeProps) {
+export function Practice({ round, deck, groups, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectGroups }: PracticeProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
@@ -146,15 +136,28 @@ export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck, 
     onRestart(reviewMissed);
   }
 
+  let content;
+  if (!round) {
+    content = (
+      <section className="panel summary">
+        <div className="summary-icon"><Icon name="grid" size={38} /></div>
+        <h2>Choose kana groups</h2>
+        <p>Enable at least one group to practice.</p>
+      </section>
+    );
+  } else if (round.complete) {
+    content = <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />;
+  } else {
+    content = <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
+      onAnswer={submitAnswer} onAdvance={nextCharacter} />;
+  }
+
   return (
     <div className="practice-layout">
-      {round.complete
-        ? <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />
-        : <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
-            onAnswer={submitAnswer} onAdvance={nextCharacter} />}
+      {content}
       <aside>
-        <PracticeDeck round={round} onSelectDeck={onSelectDeck} onSelectBatch={onSelectBatch} />
-        <SessionStats round={round} />
+        <PracticeDeck deck={deck} groups={groups} onSelectDeck={onSelectDeck} onSelectGroups={onSelectGroups} />
+        {round && <SessionStats round={round} />}
       </aside>
     </div>
   );

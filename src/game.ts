@@ -1,5 +1,5 @@
-import { batches, getGlyph, kana, scripts } from './kana';
-import type { Batch, Deck, Kana, Script } from './kana';
+import { allGroups, getGlyph, scripts, selectedKana } from './kana';
+import type { Deck, Group, GroupSelection, Kana, Script } from './kana';
 
 export const xpPerHit = 10;
 
@@ -7,14 +7,18 @@ type Card = { romaji: string; script: Script };
 export type Answer = string | null;
 export type Question = Card & { options: string[] };
 
-export interface Round {
+interface RoundData {
   deck: Deck;
-  batch?: Batch;
   questions: Question[];
   answers: Answer[];
   index: number;
   complete: boolean;
 }
+
+export type Round = RoundData & (
+  | { groups: GroupSelection; batch?: never }
+  | { groups?: never; batch?: 'all' | Group }
+);
 
 interface Stats {
   answered: number;
@@ -31,7 +35,8 @@ interface RoundResult {
   date: number;
 }
 
-type RoundKey = Deck | `${Deck}:${Exclude<Batch, 'all'>}`;
+type RoundKey = Deck | `${Deck}:${string}`;
+const maxSavedRounds = 50;
 
 export interface Game {
   version: 1;
@@ -40,6 +45,7 @@ export interface Game {
   stats: Stats;
   history: RoundResult[];
   savedRounds?: Partial<Record<RoundKey, Round>>;
+  pausedDeck?: Deck;
 }
 
 function shuffled<T>(items: readonly T[]): T[] {
@@ -53,36 +59,38 @@ function shuffled<T>(items: readonly T[]): T[] {
 
 function makeQuestion({ romaji, script }: Card, pool: Kana[]): Question {
   const distractors = shuffled(pool.filter(item => item.romaji !== romaji)).slice(0, 3);
-  if (distractors.length < 3) {
-    const otherSounds = kana.filter(item => !pool.includes(item));
-    distractors.push(...shuffled(otherSounds).slice(0, 3 - distractors.length));
-  }
   return { romaji, script, options: shuffled([romaji, ...distractors.map(item => item.romaji)]) };
 }
 
 interface RoundOptions {
   deck: Deck;
-  batch?: Batch;
+  groups?: GroupSelection;
   review?: Card[];
   first?: boolean;
 }
 
-export function newRound({ deck, batch = 'all', review, first = false }: RoundOptions): Round {
-  const pool = batches[batch].kana;
+export function roundGroups({ groups, batch }: Pick<Round, 'groups' | 'batch'>): GroupSelection {
+  if (groups) return groups;
+  return batch && batch !== 'all' ? [batch] : allGroups;
+}
+
+export function newRound({ deck, groups = allGroups, review, first = false }: RoundOptions): Round {
+  const pool = selectedKana(groups);
+  const sounds = first ? [pool[0], ...shuffled(pool.slice(1))] : shuffled(pool);
   let selection: Card[];
   if (review) {
     selection = review;
   } else if (deck !== 'mixed') {
-    const sounds = first ? [pool[0], ...shuffled(pool.slice(1))] : shuffled(pool);
     selection = sounds.slice(0, 10).map(({ romaji }) => ({ romaji, script: deck }));
-  } else if (batch === 'all') {
-    const mixedScripts = shuffled(scripts.flatMap(script => Array.from({ length: 5 }, () => script)));
-    selection = shuffled(pool).slice(0, 10).map(({ romaji }, i) => ({ romaji, script: mixedScripts[i] }));
   } else {
-    selection = shuffled(scripts.flatMap(script => pool.map(({ romaji }) => ({ romaji, script }))));
+    const mixedSounds = sounds.slice(0, 10);
+    selection = shuffled(scripts.flatMap((script, i) => {
+      const partition = i === 0 ? mixedSounds.slice(0, 5) : mixedSounds.slice(-5);
+      return partition.map(({ romaji }) => ({ romaji, script }));
+    }));
   }
   return {
-    deck, batch, questions: selection.map(card => makeQuestion(card, pool)),
+    deck, groups, questions: selection.map(card => makeQuestion(card, pool)),
     answers: [], index: 0, complete: false,
   };
 }
@@ -107,24 +115,33 @@ export function roundStats(round: Round) {
   return { streak, correct, best };
 }
 
-export function roundKey({ deck, batch = 'all' }: Pick<Round, 'deck' | 'batch'>): RoundKey {
-  return batch === 'all' ? deck : `${deck}:${batch}`;
+export function roundKey(deck: Deck, groups: GroupSelection): RoundKey {
+  return groups.length === allGroups.length ? deck : `${deck}:${groups.join(',')}`;
 }
 
-export function selectPractice(game: Game, { deck, batch }: { deck: Deck; batch: Batch }): Game {
-  const currentKey = roundKey(game.round);
-  const nextKey = roundKey({ deck, batch });
-  if (currentKey === nextKey) return game;
+export function selectPractice(game: Game, { deck, groups }: { deck: Deck; groups: readonly Group[] }): Game {
+  const [first, ...rest] = allGroups.filter(group => groups.includes(group));
+  if (first === undefined) return { ...game, pausedDeck: deck };
+  const selection: GroupSelection = [first, ...rest];
+  const { pausedDeck, round: currentRound, ...gameData } = game;
+  const currentKey = roundKey(currentRound.deck, roundGroups(currentRound));
+  const nextKey = roundKey(deck, selection);
+  if (currentKey === nextKey) {
+    return pausedDeck ? { ...gameData, round: currentRound } : game;
+  }
 
-  const savedRounds = { ...game.savedRounds, [currentKey]: game.round };
-  const round = savedRounds[nextKey] ?? newRound({ deck, batch });
+  const savedRounds = { ...game.savedRounds };
+  const round = savedRounds[nextKey] ?? newRound({ deck, groups: selection });
   delete savedRounds[nextKey];
-  return { ...game, round, savedRounds };
+  if (currentRound.answers.length > 0) savedRounds[currentKey] = currentRound;
+
+  const recent = Object.fromEntries(Object.entries(savedRounds).slice(-maxSavedRounds));
+  return { ...gameData, round, savedRounds: recent };
 }
 
 export function answer(game: Game, choice: Answer): Game {
   const { round, stats } = game;
-  if (round.complete || round.answers.length > round.index) return game;
+  if (game.pausedDeck || round.complete || round.answers.length > round.index) return game;
 
   const question = round.questions[round.index];
   const glyph = getGlyph(question);
@@ -144,7 +161,7 @@ export function answer(game: Game, choice: Answer): Game {
 
 export function advance(game: Game): Game {
   const { round } = game;
-  if (round.complete || round.answers.length <= round.index) return game;
+  if (game.pausedDeck || round.complete || round.answers.length <= round.index) return game;
   if (round.index < round.questions.length - 1) {
     return { ...game, round: { ...round, index: round.index + 1 } };
   }

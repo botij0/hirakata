@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Header, Page } from './components/ArcadeLayout';
-import { advance, answer, newRound, selectPractice, xpPerHit } from './game';
+import { advance, answer, newRound, roundGroups, selectPractice, xpPerHit } from './game';
 import type { Answer } from './game';
 import { loadGame, saveGame } from './gameStorage';
-import type { Batch, Deck, Script } from './kana';
+import type { Deck, Group, Script } from './kana';
 import { Practice } from './pages/Practice';
 import { KanaChart } from './pages/KanaChart';
 import { Progress } from './pages/Progress';
@@ -14,6 +14,8 @@ export function App() {
   const [game, setGame] = useState(loadGame);
   const [chartScript, setChartScript] = useState<Script>(game.round.deck === 'katakana' ? 'katakana' : 'hiragana');
   const { pathname } = useLocation();
+  const deck = game.pausedDeck ?? game.round.deck;
+  const groups = game.pausedDeck ? [] : roundGroups(game.round);
   const navigate = useNavigate();
 
   useEffect(() => { saveGame(game); }, [game]);
@@ -35,15 +37,15 @@ export function App() {
   function restart(reviewMissed: boolean) {
     const { round } = game;
     const review = reviewMissed ? round.questions.filter((q, i) => q.romaji !== round.answers[i]) : undefined;
-    setGame({ ...game, round: newRound({ deck: round.deck, batch: round.batch, review }) });
+    setGame({ ...game, round: newRound({ deck: round.deck, groups: roundGroups(round), review }) });
   }
 
-  function chooseDeck(deck: Deck) {
-    setGame(selectPractice(game, { deck, batch: game.round.batch ?? 'all' }));
+  function chooseDeck(nextDeck: Deck) {
+    setGame(selectPractice(game, { deck: nextDeck, groups }));
   }
 
-  function chooseBatch(batch: Batch) {
-    setGame(selectPractice(game, { deck: game.round.deck, batch }));
+  function chooseGroups(nextGroups: readonly Group[]) {
+    setGame(selectPractice(game, { deck, groups: nextGroups }));
   }
 
   function practiceScript(script: Script) {
@@ -57,8 +59,8 @@ export function App() {
       <Routes>
         <Route path="/practice" element={
           <Page page="practice">
-            <Practice round={game.round} onAnswer={submitAnswer} onAdvance={() => setGame(advance)}
-              onRestart={restart} onSelectDeck={chooseDeck} onSelectBatch={chooseBatch} />
+            <Practice round={game.pausedDeck ? null : game.round} deck={deck} groups={groups} onAnswer={submitAnswer} onAdvance={() => setGame(advance)}
+              onRestart={restart} onSelectDeck={chooseDeck} onSelectGroups={chooseGroups} />
           </Page>
         } />
         <Route path="/chart" element={

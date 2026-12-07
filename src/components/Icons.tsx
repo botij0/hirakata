@@ -33,7 +33,6 @@ const paths = {
   ),
   check: <path d="m5 12 4.5 4.5L19 7" />,
   close: <path d="m6 6 12 12M18 6 6 18" />,
-  chevronDown: <path d="m6 9 6 6 6-6" />,
   keyboard: (
     <>
       <rect x="2" y="5" width="20" height="14" rx="2" />
