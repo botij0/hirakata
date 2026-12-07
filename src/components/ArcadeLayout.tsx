@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { Link, NavLink } from 'react-router';
 import { Icon, Pixel } from './Icons';
 import type { IconName } from './Icons';
+import { ThemeToggle } from './ThemeToggle';
 
 const pages = {
   practice: {
@@ -44,6 +45,7 @@ export function Header({ sound, xp, onToggleSound }: HeaderProps) {
             aria-pressed={sound} title={`Sound effects ${sound ? 'on' : 'off'}`} onClick={onToggleSound}>
             <Icon name={sound ? 'volume' : 'mute'} />
           </button>
+          <ThemeToggle />
           <span className="tool-divider" />
           <span className="xp-badge" title="Experience earned from correct answers">
             <Pixel name="coin" size={21} /> {xp} XP
