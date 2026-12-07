@@ -4,20 +4,26 @@ import { Icon, Pixel } from '../components/Icons';
 import type { IconName } from '../components/Icons';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { deckIds, decks } from '../kana';
-import type { Deck } from '../kana';
+import type { Deck, Group } from '../kana';
 import { roundStats, xpPerHit } from '../game';
 import type { Answer, Round } from '../game';
+import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
 
 interface PracticeProps {
-  round: Round;
+  round: Round | null;
+  deck: Deck;
+  groups: readonly Group[];
   onAnswer: (choice: Answer) => void;
   onAdvance: () => void;
   onRestart: (reviewMissed: boolean) => void;
   onSelectDeck: (deck: Deck) => void;
+  onSelectGroups: (groups: readonly Group[]) => void;
 }
 
-function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: PracticeProps['onSelectDeck'] }) {
+function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }:
+  Pick<PracticeProps, 'deck' | 'groups' | 'onSelectDeck' | 'onSelectGroups'>
+) {
   return (
     <section className="panel deck-panel">
       <PanelHeading icon={<Icon name="deck" size={21} />}>Practice deck</PanelHeading>
@@ -26,7 +32,7 @@ function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: Pr
           const deck = decks[id];
           return (
             <button key={id} className={`deck-option ${id}`} data-deck={id} aria-pressed={id === activeDeck}
-              onClick={() => onSelect(id)}>
+              onClick={() => onSelectDeck(id)}>
               <span className="deck-symbol" lang="ja">{deck.symbol}</span>
               <span className="deck-details">
                 <strong>{deck.name}</strong>
@@ -37,11 +43,12 @@ function PracticeDeck({ activeDeck, onSelect }: { activeDeck: Deck; onSelect: Pr
           );
         })}
       </div>
+      <PracticeGroups deck={activeDeck} selected={groups} onChange={onSelectGroups} />
     </section>
   );
 }
 
-function SessionStats({ round }: Pick<PracticeProps, 'round'>) {
+function SessionStats({ round }: { round: Round }) {
   const { correct, streak } = roundStats(round);
   const accuracy = round.answers.length ? `${Math.round(correct * 100 / round.answers.length)}%` : '—';
   const items: [IconName, string, number | string, string][] = [
@@ -66,7 +73,8 @@ function SessionStats({ round }: Pick<PracticeProps, 'round'>) {
   );
 }
 
-function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'round' | 'onRestart'> & {
+function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'onRestart'> & {
+  round: Round;
   headingRef: RefObject<HTMLHeadingElement | null>;
 }) {
   const { correct, best } = roundStats(round);
@@ -94,7 +102,7 @@ function RoundSummary({ round, headingRef, onRestart }: Pick<PracticeProps, 'rou
   );
 }
 
-export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }: PracticeProps) {
+export function Practice({ round, deck, groups, onAnswer, onAdvance, onRestart, onSelectDeck, onSelectGroups }: PracticeProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const summaryRef = useRef<HTMLHeadingElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
@@ -128,15 +136,28 @@ export function Practice({ round, onAnswer, onAdvance, onRestart, onSelectDeck }
     onRestart(reviewMissed);
   }
 
+  let content;
+  if (!round) {
+    content = (
+      <section className="panel summary">
+        <div className="summary-icon"><Icon name="grid" size={38} /></div>
+        <h2>Choose kana groups</h2>
+        <p>Enable at least one group to practice.</p>
+      </section>
+    );
+  } else if (round.complete) {
+    content = <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />;
+  } else {
+    content = <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
+      onAnswer={submitAnswer} onAdvance={nextCharacter} />;
+  }
+
   return (
     <div className="practice-layout">
-      {round.complete
-        ? <RoundSummary round={round} headingRef={summaryRef} onRestart={restart} />
-        : <Quiz round={round} boardRef={boardRef} nextButtonRef={nextButtonRef}
-            onAnswer={submitAnswer} onAdvance={nextCharacter} />}
+      {content}
       <aside>
-        <PracticeDeck activeDeck={round.deck} onSelect={onSelectDeck} />
-        <SessionStats round={round} />
+        <PracticeDeck deck={deck} groups={groups} onSelectDeck={onSelectDeck} onSelectGroups={onSelectGroups} />
+        {round && <SessionStats round={round} />}
       </aside>
     </div>
   );

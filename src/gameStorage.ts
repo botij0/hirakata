@@ -1,7 +1,7 @@
-import { createGame } from './game';
+import { createGame, roundGroups, roundKey } from './game';
 import type { Game, Question, Round } from './game';
-import { bySound, deckIds, scripts } from './kana';
-import type { Deck } from './kana';
+import { allGroups, bySound, deckIds, isGroup, scripts, selectedKana } from './kana';
+import type { Deck, GroupSelection } from './kana';
 
 const key = 'kana-arcade-v1';
 
@@ -23,16 +23,26 @@ function isSound(value: unknown): value is string {
 
 function isQuestion(value: unknown): value is Question {
   return isRecord(value) && isSound(value.romaji) && scripts.some(script => script === value.script)
-    && Array.isArray(value.options) && value.options.length === 4 && value.options.every(isSound)
-    && new Set(value.options).size === 4 && value.options.includes(value.romaji);
+    && Array.isArray(value.options) && value.options.length >= 3 && value.options.length <= 4
+    && value.options.every(isSound) && new Set(value.options).size === value.options.length
+    && value.options.includes(value.romaji);
+}
+
+function isGroupSelection(value: unknown): value is GroupSelection {
+  return Array.isArray(value) && value.length > 0 && value.every(isGroup)
+    && value.join(',') === allGroups.filter(group => value.includes(group)).join(',');
 }
 
 function isRound(value: unknown): value is Round {
   if (!isRecord(value) || !isDeck(value.deck) || !Array.isArray(value.questions)
+    || (value.groups !== undefined && (!isGroupSelection(value.groups) || value.batch !== undefined))
+    || (value.batch !== undefined && value.batch !== 'all' && !isGroup(value.batch))
     || !value.questions.every(isQuestion) || !isCount(value.index) || value.index >= value.questions.length
     || !Array.isArray(value.answers) || typeof value.complete !== 'boolean') return false;
 
-  const { answers, complete, index, questions } = value;
+  const { answers, batch, groups, complete, index, questions } = value;
+  const pool = selectedKana(roundGroups({ batch, groups }));
+  if (!questions.every(question => pool.some(item => item.romaji === question.romaji))) return false;
   return (answers.length === index || answers.length === index + 1)
     && (!complete || answers.length === questions.length)
     && answers.every((answer: unknown, i) => answer === null
@@ -50,13 +60,14 @@ function isRoundResult(value: unknown): value is Game['history'][number] {
     && isCount(value.correct) && isCount(value.date);
 }
 
-function isSavedRound([deck, round]: [string, unknown]): boolean {
-  return isDeck(deck) && isRound(round) && round.deck === deck;
+function isSavedRound([key, round]: [string, unknown]): boolean {
+  return isRound(round) && roundKey(round.deck, roundGroups(round)) === key;
 }
 
 function isGame(value: unknown): value is Game {
   return isRecord(value) && value.version === 1 && typeof value.sound === 'boolean'
     && isRound(value.round) && isStats(value.stats)
+    && (value.pausedDeck === undefined || isDeck(value.pausedDeck))
     && Array.isArray(value.history) && value.history.every(isRoundResult)
     && (value.savedRounds === undefined
       || (isRecord(value.savedRounds) && Object.entries(value.savedRounds).every(isSavedRound)));

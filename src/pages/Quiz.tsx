@@ -63,8 +63,10 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
     function handleKey(event: KeyboardEvent) {
       if (event.repeat || event.isComposing || event.altKey || event.metaKey || event.ctrlKey) return;
       if (!answered && /^[1-4]$/.test(event.key)) {
+        const option = question.options[Number(event.key) - 1];
+        if (option === undefined) return;
         event.preventDefault();
-        onAnswer(question.options[Number(event.key) - 1]);
+        onAnswer(option);
       } else if (needsContinue && event.key === 'Enter' &&
           (event.target === nextButtonRef.current || (event.target instanceof Element && !event.target.closest('button, a')))) {
         event.preventDefault();
@@ -110,7 +112,7 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
         ) : (
           <>
             <span className="key-tip">
-              <Icon name="keyboard" size={17} /> {needsContinue ? 'Enter to continue' : 'Use keys 1–4 to answer'}
+              <Icon name="keyboard" size={17} /> {needsContinue ? 'Enter to continue' : `Use keys 1–${question.options.length} to answer`}
             </span>
             {needsContinue ? (
               <button className="next-btn" data-action="next" ref={nextButtonRef} onClick={onAdvance}>

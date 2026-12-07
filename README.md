@@ -1,6 +1,6 @@
 # Kana Arcade
 
-Practice the 46 basic hiragana and 46 basic katakana in ten-question rounds. Choose a deck, match each character to its romaji, and replay missed characters. The kana chart shows both scripts side by side for each sound.
+Practice the 46 basic hiragana and 46 basic katakana. Choose a deck and enable the kana groups you want to practice. Match each character to its romaji in rounds of up to ten questions, then replay missed characters. The kana chart shows both scripts side by side for each sound.
 
 ## Run locally
 

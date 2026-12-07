@@ -1,5 +1,5 @@
-import { getGlyph, kana, scripts } from './kana';
-import type { Deck, Script } from './kana';
+import { allGroups, getGlyph, scripts, selectedKana } from './kana';
+import type { Deck, Group, GroupSelection, Kana, Script } from './kana';
 
 export const xpPerHit = 10;
 
@@ -7,13 +7,18 @@ type Card = { romaji: string; script: Script };
 export type Answer = string | null;
 export type Question = Card & { options: string[] };
 
-export interface Round {
+interface RoundData {
   deck: Deck;
   questions: Question[];
   answers: Answer[];
   index: number;
   complete: boolean;
 }
+
+export type Round = RoundData & (
+  | { groups: GroupSelection; batch?: never }
+  | { groups?: never; batch?: 'all' | Group }
+);
 
 interface Stats {
   answered: number;
@@ -30,13 +35,17 @@ interface RoundResult {
   date: number;
 }
 
+type RoundKey = Deck | `${Deck}:${string}`;
+const maxSavedRounds = 50;
+
 export interface Game {
   version: 1;
   sound: boolean;
   round: Round;
   stats: Stats;
   history: RoundResult[];
-  savedRounds?: Partial<Record<Deck, Round>>;
+  savedRounds?: Partial<Record<RoundKey, Round>>;
+  pausedDeck?: Deck;
 }
 
 function shuffled<T>(items: readonly T[]): T[] {
@@ -48,30 +57,49 @@ function shuffled<T>(items: readonly T[]): T[] {
   return values;
 }
 
-function makeQuestion({ romaji, script }: Card): Question {
-  const distractors = shuffled(kana.filter(k => k.romaji !== romaji)).slice(0, 3);
-  return { romaji, script, options: shuffled([romaji, ...distractors.map(k => k.romaji)]) };
+function makeQuestion({ romaji, script }: Card, pool: Kana[]): Question {
+  const distractors = shuffled(pool.filter(item => item.romaji !== romaji)).slice(0, 3);
+  return { romaji, script, options: shuffled([romaji, ...distractors.map(item => item.romaji)]) };
 }
 
-export function newRound(deck: Deck, review: Card[] | null = null, first = false): Round {
+interface RoundOptions {
+  deck: Deck;
+  groups?: GroupSelection;
+  review?: Card[];
+  first?: boolean;
+}
+
+export function roundGroups({ groups, batch }: Pick<Round, 'groups' | 'batch'>): GroupSelection {
+  if (groups) return groups;
+  return batch && batch !== 'all' ? [batch] : allGroups;
+}
+
+export function newRound({ deck, groups = allGroups, review, first = false }: RoundOptions): Round {
+  const pool = selectedKana(groups);
+  const sounds = first ? [pool[0], ...shuffled(pool.slice(1))] : shuffled(pool);
   let selection: Card[];
   if (review) {
     selection = review;
-  } else if (deck === 'mixed') {
-    const mixedScripts = shuffled(scripts.flatMap(script => Array.from({ length: 5 }, () => script)));
-    selection = shuffled(kana).slice(0, 10).map(({ romaji }, i) => ({ romaji, script: mixedScripts[i] }));
-  } else {
-    const sounds = first ? [kana[0], ...shuffled(kana.slice(1))] : shuffled(kana);
+  } else if (deck !== 'mixed') {
     selection = sounds.slice(0, 10).map(({ romaji }) => ({ romaji, script: deck }));
+  } else {
+    const mixedSounds = sounds.slice(0, 10);
+    selection = shuffled(scripts.flatMap((script, i) => {
+      const partition = i === 0 ? mixedSounds.slice(0, 5) : mixedSounds.slice(-5);
+      return partition.map(({ romaji }) => ({ romaji, script }));
+    }));
   }
-  return { deck, questions: selection.map(makeQuestion), answers: [], index: 0, complete: false };
+  return {
+    deck, groups, questions: selection.map(card => makeQuestion(card, pool)),
+    answers: [], index: 0, complete: false,
+  };
 }
 
 export function createGame(): Game {
   return {
     version: 1,
     sound: true,
-    round: newRound('hiragana', null, true),
+    round: newRound({ deck: 'hiragana', first: true }),
     stats: { answered: 0, correct: 0, bestStreak: 0, rounds: 0, characters: {} },
     history: [],
   };
@@ -87,17 +115,33 @@ export function roundStats(round: Round) {
   return { streak, correct, best };
 }
 
-export function selectDeck(game: Game, deck: Deck): Game {
-  if (game.round.deck === deck) return game;
-  const savedRounds = { ...game.savedRounds, [game.round.deck]: game.round };
-  const round = savedRounds[deck] ?? newRound(deck);
-  delete savedRounds[deck];
-  return { ...game, round, savedRounds };
+export function roundKey(deck: Deck, groups: GroupSelection): RoundKey {
+  return groups.length === allGroups.length ? deck : `${deck}:${groups.join(',')}`;
+}
+
+export function selectPractice(game: Game, { deck, groups }: { deck: Deck; groups: readonly Group[] }): Game {
+  const [first, ...rest] = allGroups.filter(group => groups.includes(group));
+  if (first === undefined) return { ...game, pausedDeck: deck };
+  const selection: GroupSelection = [first, ...rest];
+  const { pausedDeck, round: currentRound, ...gameData } = game;
+  const currentKey = roundKey(currentRound.deck, roundGroups(currentRound));
+  const nextKey = roundKey(deck, selection);
+  if (currentKey === nextKey) {
+    return pausedDeck ? { ...gameData, round: currentRound } : game;
+  }
+
+  const savedRounds = { ...game.savedRounds };
+  const round = savedRounds[nextKey] ?? newRound({ deck, groups: selection });
+  delete savedRounds[nextKey];
+  if (currentRound.answers.length > 0) savedRounds[currentKey] = currentRound;
+
+  const recent = Object.fromEntries(Object.entries(savedRounds).slice(-maxSavedRounds));
+  return { ...gameData, round, savedRounds: recent };
 }
 
 export function answer(game: Game, choice: Answer): Game {
   const { round, stats } = game;
-  if (round.complete || round.answers.length > round.index) return game;
+  if (game.pausedDeck || round.complete || round.answers.length > round.index) return game;
 
   const question = round.questions[round.index];
   const glyph = getGlyph(question);
@@ -117,7 +161,7 @@ export function answer(game: Game, choice: Answer): Game {
 
 export function advance(game: Game): Game {
   const { round } = game;
-  if (round.complete || round.answers.length <= round.index) return game;
+  if (game.pausedDeck || round.complete || round.answers.length <= round.index) return game;
   if (round.index < round.questions.length - 1) {
     return { ...game, round: { ...round, index: round.index + 1 } };
   }
