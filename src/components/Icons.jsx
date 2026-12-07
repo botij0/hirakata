@@ -1,0 +1,90 @@
+const paths = {
+  gamepad: (
+    <>
+      <path d="M7.2 7h9.6c2.4 0 3.5 2 4.1 4.5l.8 4.4c.5 3-2.2 4.4-4.1 2.5L15 16H9l-2.6 2.4c-2 2-4.6.5-4.1-2.5l.8-4.4C3.7 9 4.8 7 7.2 7Z" />
+      <path d="M6.5 11.6h4m-2-2v4" />
+      <circle cx="15.3" cy="12.5" r=".7" fill="currentColor" />
+      <circle cx="17.8" cy="10.5" r=".7" fill="currentColor" />
+    </>
+  ),
+  grid: (
+    <>
+      <rect x="3.5" y="3.5" width="7" height="7" rx="1.5" />
+      <rect x="14" y="3.5" width="6.5" height="7" rx="1.5" />
+      <rect x="3.5" y="14" width="7" height="6.5" rx="1.5" />
+      <rect x="14" y="14" width="6.5" height="6.5" rx="1.5" />
+    </>
+  ),
+  stats: <path d="M4 20h16M6 16v-5m6 5V4m6 12V8" />,
+  volume: <path d="M10 5 5.5 9H2.8v6h2.7l4.5 4zm4 4c1.9 1.8 1.9 4.2 0 6m3-9c3.5 3.1 3.5 8.9 0 12" />,
+  mute: <path d="M10 5 5.5 9H2.8v6h2.7l4.5 4zm5 4 6 6m0-6-6 6" />,
+  deck: (
+    <>
+      <rect x="5" y="8" width="14" height="12" rx="2" />
+      <path d="M7 5h10M9 2.5h6" />
+    </>
+  ),
+  check: <path d="m5 12 4.5 4.5L19 7" />,
+  close: <path d="m6 6 12 12M18 6 6 18" />,
+  keyboard: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M5.5 9h.5m3.5 0h.5m3.5 0h.5m3.5 0h.5M6 12.5h.5m3 0h.5m3.5 0h.5m3.5 0h.5M8 16h8" />
+    </>
+  ),
+  skip: <path d="m5 6 9 6-9 6zM18 6v12" />,
+  arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
+  restart: <path d="M4 11a8 8 0 1 1 1.5 6M4 5v6h6" />,
+  search: (
+    <>
+      <circle cx="10.5" cy="10.5" r="6.5" />
+      <path d="m16 16 5 5" />
+    </>
+  ),
+  target: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <circle cx="12" cy="12" r="5" />
+      <circle cx="12" cy="12" r="1" fill="currentColor" />
+    </>
+  ),
+  flame: <path d="M12.5 2c1 5-2.5 6-1.6 9.5 1.4-.7 2.7-2 3.3-4.2 3.8 3.3 5.2 6.3 4.1 9.7-1.4 4.1-6.3 5.6-10 3.2-4.1-2.7-4.5-7.5.3-12.1-.1 2.7.4 3.7 1.2 4.4C8.6 8.3 12.2 5.8 12.5 2Z" fill="currentColor" stroke="none" />,
+  trophy: <path d="M7 3h10v6a5 5 0 0 1-10 0zm0 2H3v2a4 4 0 0 0 4 4m10-6h4v2a4 4 0 0 1-4 4m-5 3v5m-4 2h8" />,
+};
+
+export function Icon({ name, size = 20 }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor"
+      strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {paths[name]}
+    </svg>
+  );
+}
+
+// Small sprites share the squared edges of the arcade skyline.
+const sprites = {
+  cat: {
+    palette: { d:'#42306b', p:'#9065ef', l:'#c5a5ff', f:'#ffcb9c', w:'#fff4d8', e:'#3e285c', b:'#ff998d' },
+    rows:['................','..dd........dd..','..dpd......dpd..','..dppddddddppd..','.dplpppppplpppd.','.dppppppppppppd.','dpppwwwwwwwwpppd','dppwwwwwwwwwwppd','dppwwewwwwwewppd','dppwwewwwwwewppd','dppbwwwwfwwwbppd','.dpwwwwfeffffpd.','..ddwwwwwwwwdd..','....dddddddd....','................','................']
+  },
+  coin: {
+    palette:{d:'#9a5917',g:'#ffa82d',y:'#ffda58',l:'#fff09d'},
+    rows:['....dddd....','..ddyyyydd..','.dyyllyygyd.','.dyllyydgyd.','dyyllyydgygd','dyylyyydgygd','dyylyyydgygd','dyyllyydgygd','.dyylyydgyd.','.dgyyyygggd.','..ddggggdd..','....dddd....']
+  },
+  joystick:{
+    palette:{d:'#483064',r:'#f26689',l:'#ffb1b8',p:'#9668dc',v:'#c3a2f6',w:'#faf1ff'},
+    rows:['......ddd.......','.....drrrd......','.....dlrrd......','.....drrrd......','......ddd.......','.......wd.......','.......wd.......','...ddddwddddd...','..dvvvvvvvvvvd..','.dvvvvvvvvrrvvd.','dppppppppppppppd','dppppppppppppppd','.dddddddddddddd.']
+  },
+};
+
+export function Pixel({ name, size }) {
+  const { palette, rows } = sprites[name];
+  return (
+    <svg width={size} height={size} viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+      shapeRendering="crispEdges" aria-hidden="true">
+      {rows.map((row, y) => [...row].map((cell, x) =>
+        palette[cell] && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={palette[cell]} />
+      ))}
+    </svg>
+  );
+}

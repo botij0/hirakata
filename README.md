@@ -16,3 +16,7 @@ Open the local URL printed by Vite. Run `npm run build` for a production build a
 ## Controls
 
 Click an answer or press **1–4**. Press **Enter** after answering to advance. The speaker button toggles game sounds. Each correct answer earns 10 XP. Practice rounds and progress are saved in the current browser.
+
+## App structure
+
+Vite serves the React app. `src/App.jsx` owns the saved game and navigation. The screens live in `src/pages/` and share the arcade layout and icons in `src/components/`. Round generation, scoring, and browser storage live in `src/game.js`.

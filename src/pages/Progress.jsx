@@ -1,0 +1,51 @@
+import { PanelHeading } from '../components/ArcadeLayout.jsx';
+import { Icon, Pixel } from '../components/Icons.jsx';
+import { xpPerHit } from '../game.js';
+import { decks } from '../kana.js';
+
+export function Progress({ stats, history }) {
+  const metrics = [
+    ['coin', 'Total XP', stats.correct * xpPerHit],
+    ['flame', 'Best streak', stats.bestStreak],
+    ['trophy', 'Rounds finished', stats.rounds],
+    ['grid', 'Kana practiced', `${Object.keys(stats.characters).length} / ${decks.mixed.count}`],
+  ];
+  return (
+    <div className="progress-view">
+      <div className="metric-grid">
+        {metrics.map(([symbol, label, value]) => (
+          <div className="panel metric" key={label}>
+            <span>
+              {symbol === 'coin' ? <Pixel name="coin" size={22} /> : <Icon name={symbol} size={21} />} {label}
+            </span>
+            <strong>{value}</strong>
+          </div>
+        ))}
+      </div>
+      <section className="panel history-panel">
+        <PanelHeading icon={<Icon name="gamepad" />}>Recent rounds</PanelHeading>
+        {history.length > 0 ? (
+          <ul className="history-list">
+            {history.map(item => (
+              <li key={item.date}>
+                <span className="history-deck">
+                  <span className="history-glyph" lang="ja">{decks[item.deck].symbol}</span>
+                  <strong>{decks[item.deck].name}</strong>
+                </span>
+                <span>{new Date(item.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</span>
+                <b>{item.correct} / {item.total}</b>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <div className="empty-state">
+            <Pixel name="joystick" size={48} />
+            <h3>Your first round starts in the dojo.</h3>
+            <p>Finish a round to see your score here.</p>
+            <a className="primary-btn" href="#practice">Go to practice</a>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

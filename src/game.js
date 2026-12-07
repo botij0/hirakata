@@ -55,29 +55,51 @@ export function roundStats(round) {
   return { streak, correct, best };
 }
 
+export function selectDeck(game, deck) {
+  if (game.round.deck === deck) return game;
+  const savedRounds = { ...game.savedRounds, [game.round.deck]: game.round };
+  const round = savedRounds[deck] ?? newRound(deck);
+  delete savedRounds[deck];
+  return { ...game, round, savedRounds };
+}
+
 export function answer(game, choice) {
   const { round, stats } = game;
-  if (round.complete || round.answers.length > round.index) return;
-  const q = round.questions[round.index];
-  round.answers.push(choice);
-  stats.answered++;
-  const glyph = bySound.get(q.romaji)[q.script];
-  stats.characters[glyph] = (stats.characters[glyph] ?? 0) + 1;
-  if (choice === q.romaji) stats.correct++;
-  stats.bestStreak = Math.max(stats.bestStreak, roundStats(round).streak);
-  saveGame(game);
+  if (round.complete || round.answers.length > round.index) return game;
+
+  const question = round.questions[round.index];
+  const glyph = bySound.get(question.romaji)[question.script];
+  const answeredRound = { ...round, answers: [...round.answers, choice] };
+  return {
+    ...game,
+    round: answeredRound,
+    stats: {
+      ...stats,
+      answered: stats.answered + 1,
+      correct: stats.correct + Number(choice === question.romaji),
+      bestStreak: Math.max(stats.bestStreak, roundStats(answeredRound).streak),
+      characters: { ...stats.characters, [glyph]: (stats.characters[glyph] ?? 0) + 1 },
+    },
+  };
 }
 
 export function advance(game) {
   const { round } = game;
-  if (round.complete || round.answers.length <= round.index) return;
-  if (round.index < round.questions.length - 1) round.index++;
-  else {
-    round.complete = true;
-    game.stats.rounds++;
-    game.history.unshift({ deck: round.deck, total: round.questions.length,
-      correct: roundStats(round).correct, date: Date.now() });
-    game.history = game.history.slice(0, 20);
+  if (round.complete || round.answers.length <= round.index) return game;
+  if (round.index < round.questions.length - 1) {
+    return { ...game, round: { ...round, index: round.index + 1 } };
   }
-  saveGame(game);
+
+  const result = {
+    deck: round.deck,
+    total: round.questions.length,
+    correct: roundStats(round).correct,
+    date: Date.now(),
+  };
+  return {
+    ...game,
+    round: { ...round, complete: true },
+    stats: { ...game.stats, rounds: game.stats.rounds + 1 },
+    history: [result, ...game.history].slice(0, 20),
+  };
 }
