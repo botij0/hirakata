@@ -53,7 +53,7 @@ export function App() {
       <Routes>
         <Route path="/practice" element={
           <Page page="practice">
-            <Practice round={game.round} onAnswer={submitAnswer} onAdvance={() => setGame(advance(game))}
+            <Practice round={game.round} onAnswer={submitAnswer} onAdvance={() => setGame(advance)}
               onRestart={restart} onSelectDeck={chooseDeck} />
           </Page>
         } />

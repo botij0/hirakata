@@ -1,9 +1,11 @@
-import { useEffect } from 'react';
+import { useEffect, useEffectEvent } from 'react';
 import type { RefObject } from 'react';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { Icon, Pixel } from '../components/Icons';
 import { decks, getGlyph } from '../kana';
 import type { Answer, Round } from '../game';
+
+const correctFeedbackMs = 600;
 
 interface QuizProps {
   round: Round;
@@ -45,8 +47,17 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
   const answered = round.answers.length > round.index;
   const choice = answered ? round.answers[round.index] : undefined;
   const correct = choice === question.romaji;
+  const needsContinue = answered && !correct;
+  const lastQuestion = round.index === round.questions.length - 1;
   const feedback = correct ? 'Correct! You got it.' : `The sound is "${question.romaji}".`;
   const announcement = correct ? 'Correct! Ten XP.' : `${glyph} is ${question.romaji}.`;
+  const autoAdvance = useEffectEvent(onAdvance);
+
+  useEffect(() => {
+    if (!correct) return;
+    const timer = window.setTimeout(() => autoAdvance(), correctFeedbackMs);
+    return () => window.clearTimeout(timer);
+  }, [correct, question]);
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
@@ -54,7 +65,7 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
       if (!answered && /^[1-4]$/.test(event.key)) {
         event.preventDefault();
         onAnswer(question.options[Number(event.key) - 1]);
-      } else if (answered && event.key === 'Enter' &&
+      } else if (needsContinue && event.key === 'Enter' &&
           (event.target === nextButtonRef.current || (event.target instanceof Element && !event.target.closest('button, a')))) {
         event.preventDefault();
         onAdvance();
@@ -62,7 +73,7 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
     }
     document.addEventListener('keydown', handleKey);
     return () => document.removeEventListener('keydown', handleKey);
-  }, [answered, question, onAnswer, onAdvance, nextButtonRef]);
+  }, [answered, needsContinue, question, onAnswer, onAdvance, nextButtonRef]);
 
   return (
     <section className="panel quiz" aria-label="Recognition practice">
@@ -94,15 +105,21 @@ export function Quiz({ round, boardRef, nextButtonRef, onAnswer, onAdvance }: Qu
         ))}
       </div>
       <div className="quiz-footer">
-        <span className="key-tip">
-          <Icon name="keyboard" size={17} /> {answered ? 'Enter to continue' : 'Use keys 1–4 to answer'}
-        </span>
-        {answered ? (
-          <button className="next-btn" data-action="next" ref={nextButtonRef} onClick={onAdvance}>
-            {round.index + 1 === round.questions.length ? 'See results' : 'Next character'} <Icon name="arrow" size={15} />
-          </button>
+        {correct ? (
+          <span className="key-tip">{lastQuestion ? 'Showing results…' : 'Next character…'}</span>
         ) : (
-          <button className="skip-btn" data-action="skip" onClick={() => onAnswer(null)}>Skip <Icon name="skip" size={14} /></button>
+          <>
+            <span className="key-tip">
+              <Icon name="keyboard" size={17} /> {needsContinue ? 'Enter to continue' : 'Use keys 1–4 to answer'}
+            </span>
+            {needsContinue ? (
+              <button className="next-btn" data-action="next" ref={nextButtonRef} onClick={onAdvance}>
+                {lastQuestion ? 'See results' : 'Next character'} <Icon name="arrow" size={15} />
+              </button>
+            ) : (
+              <button className="skip-btn" data-action="skip" onClick={() => onAnswer(null)}>Skip <Icon name="skip" size={14} /></button>
+            )}
+          </>
         )}
       </div>
       <div className="sr-only" role="status" aria-live="polite" aria-atomic="true">{answered ? announcement : ''}</div>
