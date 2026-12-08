@@ -16,6 +16,7 @@ const paths = {
     </>
   ),
   stats: <path d="M4 20h16M6 16v-5m6 5V4m6 12V8" />,
+  shop: <path d="M3 9 5 4h14l2 5v1a3 3 0 0 1-4.5 2.6 3.2 3.2 0 0 1-4.5 0 3.2 3.2 0 0 1-4.5 0A3 3 0 0 1 3 10zM5 13v7h14v-7M10 20v-5h4v5" />,
   sun: (
     <>
       <circle cx="12" cy="12" r="4" />
@@ -83,6 +84,34 @@ const sprites = {
   joystick:{
     palette:{d:'#483064',r:'#f26689',l:'#ffb1b8',p:'#9668dc',v:'#c3a2f6',w:'#faf1ff'},
     rows:['......ddd.......','.....drrrd......','.....dlrrd......','.....drrrd......','......ddd.......','.......wd.......','.......wd.......','...ddddwddddd...','..dvvvvvvvvvvd..','.dvvvvvvvvrrvvd.','dppppppppppppppd','dppppppppppppppd','.dddddddddddddd.']
+  },
+  onigiri: {
+    palette: { d: '#3e4747', w: '#fff9e4', s: '#ded8ba', h: '#ffffff', n: '#355955', l: '#51776c', b: '#e8a08f' },
+    rows: [
+      '......dddd......', '.....dwhhwd.....', '....dwhwwwwd....', '...dwhwwwwwwd...',
+      '...dhwwwwwwwd...', '..dwwwwwwwwwwd..', '..dwwwdwwdwwwd..', '.dwwbwwwwwwbwwd.',
+      '.dwwwwddddwwwwd.', 'dwwwwdnllndwwwwd', 'dwwwwdnlnndwwwwd', 'dsswwdnlnndwwssd',
+      '.dsssdnnnndsssd.', '..dddddddddddd..',
+    ],
+  },
+  koi: {
+    palette: { d: '#433448', o: '#f18541', r: '#dc583a', w: '#fff4d8', s: '#dfcfad', h: '#ffb861' },
+    rows: [
+      '........ddd.........', '.......dhood........', '......ddooord.......', '..dd.ddwwwoorrdd....',
+      '.dwwdwwwooorwwd..dd.', 'dwwwwwwwooowwwwddwod', 'dwdwwwoowwwworrwoood', 'dwwwwwoowwwworrodord',
+      '.dwswwwwwwooorrddord', '..ddsswwwwoorrd..dd.', '....ddsswwwrrd......', '......ddooodd.......',
+      '........dord........', '.........dd.........',
+    ],
+  },
+  lantern: {
+    palette: { d: '#4c3145', t: '#99734b', g: '#f2bb66', r: '#c95249', o: '#f48258', l: '#ffb56e' },
+    rows: [
+      '......dddd......', '.....dt..td.....', '....dddddddd....', '....dtggggtd....',
+      '...ddrrrrrrdd...', '..drolloollord..', '.droolloolloord.', '.drrrrrrrrrrrrd.',
+      '.droolloolloord.', '.droolloolloord.', '.drrrrrrrrrrrrd.', '.droolloolloord.',
+      '..drolloollord..', '...ddrrrrrrdd...', '....dtggggtd....', '....dddddddd....',
+      '.......gg.......', '......dggd......', '......gttg......',
+    ],
   },
 };
 

@@ -2,13 +2,13 @@ import { Link } from 'react-router';
 import { PanelHeading } from '../components/ArcadeLayout';
 import { Icon, Pixel } from '../components/Icons';
 import type { IconName } from '../components/Icons';
-import { xpPerHit } from '../game';
+import { earnedXp } from '../shop';
 import type { Game } from '../game';
 import { decks } from '../kana';
 
 export function Progress({ stats, history }: Pick<Game, 'stats' | 'history'>) {
   const metrics: [IconName | 'coin', string, number | string][] = [
-    ['coin', 'Total XP', stats.correct * xpPerHit],
+    ['coin', 'Lifetime XP', earnedXp(stats)],
     ['flame', 'Best streak', stats.bestStreak],
     ['trophy', 'Best level', stats.bestLevel],
     ['grid', 'Kana practiced', `${Object.keys(stats.characters).length} / ${decks.mixed.count}`],

@@ -8,9 +8,11 @@ import { isCorrectAnswer, practiceModes } from '../game';
 import type { Answer, PracticeMode, Run } from '../game';
 import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
+import type { BoardId } from '../shop';
 
 interface PracticeProps {
   run: Run | null;
+  board: BoardId;
   deck: Deck;
   groups: readonly Group[];
   mode: PracticeMode;
@@ -74,7 +76,7 @@ function SessionStats({ run }: { run: Run }) {
 }
 
 export function Practice({
-  run, deck, groups, mode, onAnswer, onAdvance, onSelectDeck, onSelectGroups, onSelectMode,
+  run, board, deck, groups, mode, onAnswer, onAdvance, onSelectDeck, onSelectGroups, onSelectMode,
 }: PracticeProps) {
   const boardRef = useRef<HTMLDivElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
@@ -124,7 +126,7 @@ export function Practice({
           ))}
         </div>
         {run ? (
-          <Quiz run={run} boardRef={boardRef} nextButtonRef={nextButtonRef} inputRef={inputRef}
+          <Quiz run={run} board={board} boardRef={boardRef} nextButtonRef={nextButtonRef} inputRef={inputRef}
             onAnswer={submitAnswer} onAdvance={nextCharacter} />
         ) : (
           <section className="panel summary">

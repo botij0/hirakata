@@ -211,7 +211,7 @@ dialog .primary-btn { width: 100%; }
   .quiz-head .panel-heading { font-size: 21px; }
   .player-tools { gap: 8px; }
 }
-@media (max-width: 840px) {
+@media (max-width: 960px) {
   .topbar-inner { height: auto; min-height: 62px; flex-wrap: wrap; gap: 0; margin: 0 18px; }
   .brand { font-size: 23px; }
   .brand > svg { width: 32px; }
@@ -237,6 +237,7 @@ dialog .primary-btn { width: 100%; }
   .summary { min-height: 360px; }
 }
 @media (max-width: 520px) {
+  nav a { flex-direction: column; gap: 4px; white-space: nowrap; }
   .hero { min-height: 153px; border-radius: 12px; padding: 17px; background-position: 54% center; }
   .hero-copy { max-width: 61%; }
   .hero p { font-size: 12px; max-width: 196px; }

@@ -19,11 +19,15 @@ Run `npm run lint` for ESLint or `npm run typecheck` to check TypeScript on its 
 
 In Multiple choice, click an answer or press its number. In Type answer, enter the romaji in order, with or without spaces, and press **Enter** or **Check answer**. Correct answers advance automatically. After a miss or skip, press **Enter** or use the continue button when you're ready. The speaker button toggles game sounds. Each correct answer earns 10 XP. Practice sessions and progress are saved in the current browser.
 
+## Spending XP
+
+The arcade shop sells practice boards for XP. Buying a board equips it immediately. You can switch between boards you own for free. The header shows your available XP and Progress shows your lifetime earnings.
+
 ## App structure
 
-Vite serves the React app. `src/App.tsx` owns the saved game and defines the React Router routes. The screens live in `src/pages/` and share the arcade layout and icons in `src/components/`. Round generation and scoring live in `src/game.ts`. Browser storage lives in `src/gameStorage.ts`.
+Vite serves the React app. `src/App.tsx` defines the React Router routes. The screens live in `src/pages/` and share the arcade layout and icons in `src/components/`. Prompt generation and scoring live in `src/game.ts`, purchases in `src/shop.ts`, and the saved game in `src/gameStorage.ts`.
 
-The app uses hash routes (`#/practice`, `#/chart`, and `#/progress`) so direct links work on static hosting.
+The app uses hash routes (`#/practice`, `#/chart`, `#/progress`, and `#/shop`) so direct links work on static hosting.
 
 ## Kana references
 

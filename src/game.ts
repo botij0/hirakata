@@ -1,7 +1,8 @@
 import { basicGroups, getGlyph, getKana, groupsForDeck, selectedKana } from './kana';
 import type { Deck, Group, GroupSelection, Script } from './kana';
+import { starterBoards } from './shop';
+import type { BoardCollection } from './shop';
 
-export const xpPerHit = 10;
 export const guessesPerLevel = 10;
 export const maxLevel = 10;
 export const practiceModes = [
@@ -63,6 +64,7 @@ type RunKey = `${Deck}:${PracticeMode}:${string}`;
 
 export interface Game {
   version: 2;
+  boards: BoardCollection;
   sound: boolean;
   run: Run;
   stats: Stats;
@@ -150,6 +152,7 @@ export function newRun(settings: RunSettings): Run {
 export function createGame(): Game {
   return {
     version: 2,
+    boards: starterBoards(),
     sound: true,
     run: newRun({ deck: 'hiragana', mode: 'choice', groups: basicGroups }),
     stats: { answered: 0, correct: 0, bestStreak: 0, bestLevel: 1, characters: {} },
