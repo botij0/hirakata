@@ -2,6 +2,7 @@ import { createGame, isCorrectAnswer, isPracticeMode, maxLevel, newRun, readingF
 import type { Answer, Card, Game, Prompt, Run, Sequence } from './game';
 import { allGroups, basicGroups, byKanaId, deckIds, groupsForDeck, isGroup, scripts, selectedKana } from './kana';
 import type { Deck, GroupSelection } from './kana';
+import { boards, earnedXp, ownsBoard, starterBoards } from './shop';
 
 const key = 'kana-arcade-v2';
 
@@ -85,12 +86,28 @@ function isHistory(value: unknown): value is Game['history'] {
   return Array.isArray(value) && value.every(isRoundResult);
 }
 
-function isGame(value: unknown): value is Game {
+function isPracticeSave(value: unknown): value is Omit<Game, 'boards'> & { boards?: unknown } {
   return isRecord(value) && value.version === 2 && typeof value.sound === 'boolean'
     && isRun(value.run) && hasStats(value.stats) && isLevel(value.stats.bestLevel) && isHistory(value.history)
     && (value.paused === undefined || (isRecord(value.paused) && isDeck(value.paused.deck) && isPracticeMode(value.paused.mode)))
     && (value.savedRuns === undefined || (isRecord(value.savedRuns)
       && Object.entries(value.savedRuns).every(([key, run]) => isRun(run) && runKey(run) === key)));
+}
+
+function readBoards(value: unknown, earned: number): Game['boards'] {
+  const collection = starterBoards();
+  if (!isRecord(value) || !isRecord(value.purchases)) return collection;
+  for (const { id } of boards) {
+    if (id === 'classic') continue;
+    const paid = value.purchases[id];
+    if (isCount(paid) && paid > 0 && paid <= earned) {
+      collection.purchases[id] = paid;
+      earned -= paid;
+    }
+  }
+  const equipped = boards.find(board => board.id === value.equipped);
+  if (equipped && ownsBoard(collection, equipped.id)) collection.equipped = equipped.id;
+  return collection;
 }
 
 function migrateGame(value: unknown): Game | undefined {
@@ -104,7 +121,7 @@ function migrateGame(value: unknown): Game | undefined {
     : isGroup(round.batch) ? [round.batch] : basicGroups;
   const [first, ...rest] = groupsForDeck(deck).filter(group => selection.includes(group));
   return {
-    version: 2, sound, history,
+    version: 2, sound, history, boards: starterBoards(),
     run: newRun({ deck, mode, groups: first ? [first, ...rest] : basicGroups }),
     stats: { answered: stats.answered, correct: stats.correct, characters: stats.characters,
       bestStreak: stats.bestStreak, bestLevel: 1 },
@@ -112,12 +129,11 @@ function migrateGame(value: unknown): Game | undefined {
   };
 }
 
-export function loadGame(): Game {
+function decodeGame(saved: string | null): Game {
   try {
-    const saved = localStorage.getItem(key);
     if (saved !== null) {
       const state: unknown = JSON.parse(saved);
-      if (isGame(state)) return state;
+      if (isPracticeSave(state)) return { ...state, boards: readBoards(state.boards, earnedXp(state.stats)) };
     }
     const legacy = localStorage.getItem('kana-arcade-v1');
     if (legacy !== null) {
@@ -128,6 +144,52 @@ export function loadGame(): Game {
   return createGame();
 }
 
-export function saveGame(game: Game): void {
-  try { localStorage.setItem(key, JSON.stringify(game)); } catch { /* Practice also works in memory. */ }
+let cached: Game | undefined;
+let lastSave: string | null;
+const listeners = new Set<() => void>();
+
+export function loadGame(): Game {
+  let saved = null;
+  try { saved = localStorage.getItem(key); } catch { /* Keep the in-memory game. */ }
+  if (!cached || saved !== lastSave) {
+    const next = decodeGame(saved);
+    // Keep an unfinished typed answer when another tab only changes the board or sound.
+    if (cached && JSON.stringify(cached.run) === JSON.stringify(next.run)) next.run = cached.run;
+    cached = next;
+    lastSave = saved;
+  }
+  return cached;
+}
+
+export function subscribeToGame(listener: () => void): () => void {
+  function onStorage(event: StorageEvent) {
+    if (event.key === key || event.key === null) listener();
+  }
+  listeners.add(listener);
+  window.addEventListener('storage', onStorage);
+  return () => {
+    listeners.delete(listener);
+    window.removeEventListener('storage', onStorage);
+  };
+}
+
+export function updateGame(update: (current: Game) => Game): void {
+  function commit() {
+    const next = update(loadGame());
+    const saved = JSON.stringify(next);
+    if (saved !== lastSave) {
+      try {
+        localStorage.setItem(key, saved);
+        lastSave = saved;
+      } catch { /* Practice also works in memory. */ }
+    }
+    cached = next;
+    for (const listener of listeners) listener();
+  }
+  // Read the latest balance and commit the purchase under the same cross-tab lock.
+  if (!navigator.locks) return commit();
+  void navigator.locks.request(key, commit).catch((error: unknown) => {
+    if (error instanceof DOMException && error.name === 'SecurityError') commit();
+    else throw error;
+  });
 }

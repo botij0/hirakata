@@ -17,6 +17,10 @@ const pages = {
     title: 'Progress', icon: 'stats', mode: 'Player record',
     heading: 'Your progress', description: 'Your best level, streaks, and characters practiced.',
   },
+  shop: {
+    title: 'Shop', icon: 'shop', mode: 'Player rewards',
+    heading: 'Arcade shop', description: 'Spend XP on a new look for your practice board.',
+  },
 } satisfies Record<string, { title: string; icon: IconName; mode: string; heading: string; description: string }>;
 
 type Page = keyof typeof pages;
@@ -47,9 +51,9 @@ export function Header({ sound, xp, onToggleSound }: HeaderProps) {
           </button>
           <ThemeToggle />
           <span className="tool-divider" />
-          <span className="xp-badge" title="Experience earned from correct answers">
-            <Pixel name="coin" size={21} /> {xp} XP
-          </span>
+          <Link className="xp-badge" to="/shop" aria-label={`Open shop, ${xp} XP available`}>
+            <Pixel name="coin" size={21} /> {xp.toLocaleString()} XP
+          </Link>
         </div>
       </div>
     </header>

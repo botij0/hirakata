@@ -5,6 +5,7 @@ import '@fontsource-variable/bricolage-grotesque/wght.css';
 import '@fontsource-variable/dm-sans/wght.css';
 import './theme.css';
 import './style.css';
+import './shop.css';
 import { App } from './App';
 
 const container = document.getElementById('app');

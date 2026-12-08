@@ -6,11 +6,14 @@ import { getGlyph } from '../kana';
 import { guessesPerLevel, maxLevel, readingFor } from '../game';
 import type { Answer, Run } from '../game';
 import { TypedAnswer } from './TypedAnswer';
+import { BoardFrame } from '../components/BoardFrame';
+import type { BoardId } from '../shop';
 
 const correctFeedbackMs = 600;
 
 interface QuizProps {
   run: Run;
+  board: BoardId;
   boardRef: RefObject<HTMLDivElement | null>;
   nextButtonRef: RefObject<HTMLButtonElement | null>;
   inputRef: RefObject<HTMLInputElement | null>;
@@ -18,7 +21,7 @@ interface QuizProps {
   onAdvance: () => void;
 }
 
-export function Quiz({ run, boardRef, nextButtonRef, inputRef, onAnswer, onAdvance }: QuizProps) {
+export function Quiz({ run, board, boardRef, nextButtonRef, inputRef, onAnswer, onAdvance }: QuizProps) {
   const { prompt, feedback, mode, streak } = run;
   const level = prompt.cards.length;
   const glyphs = prompt.cards.map(card => getGlyph(card));
@@ -74,14 +77,12 @@ export function Quiz({ run, boardRef, nextButtonRef, inputRef, onAnswer, onAdvan
           </div>
         </div>
       ) : <p className="level-progress">Max level · Keep your streak going</p>}
-      <div className="character-board" tabIndex={-1} id="round-focus" ref={boardRef}
-        aria-label={glyphs.join(' ')}>
-        <i className="corner tl" /><i className="corner tr" /><i className="corner bl" /><i className="corner br" />
+      <BoardFrame board={board} boardRef={boardRef} label={glyphs.join(' ')}>
         <span className="script-label">{level} kana</span>
         <span className={level > 1 ? 'character sequence' : glyphs[0].length > 1 ? 'character combination' : 'character'} lang="ja">
           {glyphs.map((glyph, index) => <span key={index}>{glyph}</span>)}
         </span>
-      </div>
+      </BoardFrame>
       <h3 className={`prompt ${feedback ? (correct ? 'positive' : 'correction') : ''}`}>
         {feedback && <Icon name={correct ? 'check' : 'deck'} size={17} />}
         {feedback ? (correct ? message : correction) : mode === 'typing' ? 'Type the reading' : 'Which reading matches?'}
