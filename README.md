@@ -2,7 +2,7 @@
 
 <img src="public/favicon.svg" alt="" width="72" height="72" />
 
-# KanaKata
+# HiraKata
 
 **An endless, pixel-art arcade for learning hiragana and katakana.**
 

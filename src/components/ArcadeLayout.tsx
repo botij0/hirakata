@@ -34,8 +34,8 @@ export function Header({ sound, xp, onToggleSound }: HeaderProps) {
   return (
     <header className="topbar">
       <div className="topbar-inner">
-        <Link className="brand" to="/practice" aria-label="KanaKata home">
-          <Pixel name="cat" size={39} /><span>KanaKata</span>
+        <Link className="brand" to="/practice" aria-label="HiraKata home">
+          <Pixel name="cat" size={39} /><span>HiraKata</span>
         </Link>
         <nav aria-label="Main navigation">
           {Object.entries(pages).map(([id, tab]) => (
