@@ -5,15 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script>
       try {
-        const theme = localStorage.getItem('kana-arcade-theme');
-        if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme;
+        const theme = localStorage.getItem("kana-arcade-theme");
+        if (theme === "light" || theme === "dark")
+          document.documentElement.dataset.theme = theme;
       } catch {
         // Use the system theme if storage is unavailable.
       }
     </script>
-    <meta name="description" content="Practice hiragana and katakana in a pocket-sized Japanese kana arcade." />
+    <meta
+      name="description"
+      content="Practice hiragana and katakana in a pocket-sized Japanese kana arcade."
+    />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <title>Kana Arcade</title>
+    <title>KanaKata</title>
   </head>
   <body>
     <div id="app"></div>

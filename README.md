@@ -2,7 +2,7 @@
 
 <img src="public/favicon.svg" alt="" width="72" height="72" />
 
-# Kana Arcade
+# KanaKata
 
 **An endless, pixel-art arcade for learning hiragana and katakana.**
 
@@ -29,16 +29,16 @@ Climb from one kana to ten, earn XP, and spend it on new practice boards.
 
 ## Features
 
-| Feature | What it does |
-|---|---|
-| ♾️ **Endless practice** | Every 10 correct guesses in a row adds another kana to the prompt, up to 10 at once. A miss drops you one level. |
-| ⌨️ **Two answer modes** | Pick the matching reading from four choices, or type the romaji yourself. |
-| 🎛️ **Kana groups** | Turn rows like Vowels, K, or the yōon combinations on and off. **Select all** and **Deselect all** are one click away. |
-| 📚 **Full kana set** | 104 hiragana and 137 katakana, including dakuten, handakuten, yōon, and 33 katakana loanword sounds. |
-| 🔎 **Kana chart** | Search every character by kana or romaji, side by side in both scripts. |
-| 🪙 **XP shop** | Spend XP on collectible practice boards and switch between the ones you own at no cost. |
-| 🌗 **Light and dark themes** | Follows your system setting until you choose one. The toggle animates and respects reduced motion. |
-| 💾 **Saved locally** | Unfinished prompts, XP, and records stay in your browser. Two open tabs can't spend the same XP twice. |
+| Feature                      | What it does                                                                                                           |
+| ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| ♾️ **Endless practice**      | Every 10 correct guesses in a row adds another kana to the prompt, up to 10 at once. A miss drops you one level.       |
+| ⌨️ **Two answer modes**      | Pick the matching reading from four choices, or type the romaji yourself.                                              |
+| 🎛️ **Kana groups**           | Turn rows like Vowels, K, or the yōon combinations on and off. **Select all** and **Deselect all** are one click away. |
+| 📚 **Full kana set**         | 104 hiragana and 137 katakana, including dakuten, handakuten, yōon, and 33 katakana loanword sounds.                   |
+| 🔎 **Kana chart**            | Search every character by kana or romaji, side by side in both scripts.                                                |
+| 🪙 **XP shop**               | Spend XP on collectible practice boards and switch between the ones you own at no cost.                                |
+| 🌗 **Light and dark themes** | Follows your system setting until you choose one. The toggle animates and respects reduced motion.                     |
+| 💾 **Saved locally**         | Unfinished prompts, XP, and records stay in your browser. Two open tabs can't spend the same XP twice.                 |
 
 ## Screenshots
 
@@ -81,24 +81,24 @@ You start at level 1 with a single kana and can climb to level 10. A prompt at l
 
 ### Controls
 
-| Action | Multiple choice | Type answer |
-|---|---|---|
-| Answer | Click a reading, or press <kbd>1</kbd>–<kbd>4</kbd> | Type the romaji, with or without spaces, then press <kbd>Enter</kbd> |
-| After a correct answer | Advances on its own | Advances on its own |
-| After a miss or skip | Press <kbd>Enter</kbd> or click **Next prompt** | Press <kbd>Enter</kbd> or click **Next prompt** |
-| Skip | **Skip** (counts as a miss) | **Skip** (counts as a miss) |
+| Action                 | Multiple choice                                     | Type answer                                                          |
+| ---------------------- | --------------------------------------------------- | -------------------------------------------------------------------- |
+| Answer                 | Click a reading, or press <kbd>1</kbd>–<kbd>4</kbd> | Type the romaji, with or without spaces, then press <kbd>Enter</kbd> |
+| After a correct answer | Advances on its own                                 | Advances on its own                                                  |
+| After a miss or skip   | Press <kbd>Enter</kbd> or click **Next prompt**     | Press <kbd>Enter</kbd> or click **Next prompt**                      |
+| Skip                   | **Skip** (counts as a miss)                         | **Skip** (counts as a miss)                                          |
 
 The speaker button toggles sound effects. The sun/moon button switches themes.
 
 ### Kana coverage
 
-| Group | Hiragana | Katakana |
-|---|:---:|:---:|
-| Basic (vowels through W + N) | ✓ | ✓ |
-| Dakuten (G, Z, D, B) and handakuten (P) | ✓ | ✓ |
-| Yōon (きゃ, しゅ, ぎょ…) | ✓ | ✓ |
-| Loanword sounds (ティ, ファ, ヴァ…) | | ✓ |
-| **Total** | **104** | **137** |
+| Group                                   | Hiragana | Katakana |
+| --------------------------------------- | :------: | :------: |
+| Basic (vowels through W + N)            |    ✓     |    ✓     |
+| Dakuten (G, Z, D, B) and handakuten (P) |    ✓     |    ✓     |
+| Yōon (きゃ, しゅ, ぎょ…)                |    ✓     |    ✓     |
+| Loanword sounds (ティ, ファ, ヴァ…)     |          |    ✓     |
+| **Total**                               | **104**  | **137**  |
 
 The **Mixed** deck draws from both scripts. New players start with the basic groups enabled.
 
@@ -106,12 +106,12 @@ The **Mixed** deck draws from both scripts. New players start with the basic gro
 
 Each correct answer earns **10 XP**. Your available XP shows in the header. Click it to open the shop.
 
-| Board | Price |
-|---|---:|
-| Classic dojo | Free |
-| Onigiri picnic | 50 XP |
-| Koi pond | 150 XP |
-| Lantern lane | 300 XP |
+| Board          |  Price |
+| -------------- | -----: |
+| Classic dojo   |   Free |
+| Onigiri picnic |  50 XP |
+| Koi pond       | 150 XP |
+| Lantern lane   | 300 XP |
 
 Buying a board equips it right away. Spending XP doesn't lower your lifetime XP on the Progress page.
 
@@ -128,13 +128,13 @@ npm run dev
 
 Open the local URL that Vite prints.
 
-| Script | What it does |
-|---|---|
-| `npm run dev` | Start the dev server with hot reload |
-| `npm run build` | Type-check, then create a production build in `dist/` |
-| `npm run preview` | Serve the production build locally |
-| `npm run lint` | Run ESLint, failing on any warning |
-| `npm run typecheck` | Run `tsc --noEmit` |
+| Script              | What it does                                          |
+| ------------------- | ----------------------------------------------------- |
+| `npm run dev`       | Start the dev server with hot reload                  |
+| `npm run build`     | Type-check, then create a production build in `dist/` |
+| `npm run preview`   | Serve the production build locally                    |
+| `npm run lint`      | Run ESLint, failing on any warning                    |
+| `npm run typecheck` | Run `tsc --noEmit`                                    |
 
 The app uses hash routes (`#/practice`, `#/chart`, `#/progress`, `#/shop`), so `dist/` works on any static host without rewrite rules.
 
