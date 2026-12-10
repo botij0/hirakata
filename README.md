@@ -138,6 +138,15 @@ Open the local URL that Vite prints.
 
 The app uses hash routes (`#/practice`, `#/chart`, `#/progress`, `#/shop`), so `dist/` works on any static host without rewrite rules.
 
+### Docker
+
+```sh
+docker build -t hirakata .
+docker run -d -p 9967:9967 hirakata
+```
+
+Then open <http://localhost:9967>. The image builds the app with Node, then serves `dist/` from an unprivileged nginx on port 9967 (about 85 MB). The settings live in `nginx.conf`.
+
 ## Project structure
 
 ```text
