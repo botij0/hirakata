@@ -23,7 +23,7 @@ const pages = {
   },
 } satisfies Record<string, { title: string; icon: IconName; mode: string; heading: string; description: string }>;
 
-type Page = keyof typeof pages;
+type PageId = keyof typeof pages;
 interface HeaderProps {
   sound: boolean;
   xp: number;
@@ -45,12 +45,12 @@ export function Header({ sound, xp, onToggleSound }: HeaderProps) {
           ))}
         </nav>
         <div className="player-tools">
-          <button className="sound-btn" data-action="sound" aria-label="Sound effects"
+          <button type="button" className="sound-btn" aria-label="Sound effects"
             aria-pressed={sound} title={`Sound effects ${sound ? 'on' : 'off'}`} onClick={onToggleSound}>
             <Icon name={sound ? 'volume' : 'mute'} />
           </button>
           <ThemeToggle />
-          <span className="tool-divider" />
+          <span className="tool-divider" aria-hidden="true" />
           <Link className="xp-badge" to="/shop" aria-label={`Open shop, ${xp} XP available`}>
             <Pixel name="coin" size={21} /> {xp.toLocaleString()} XP
           </Link>
@@ -60,7 +60,7 @@ export function Header({ sound, xp, onToggleSound }: HeaderProps) {
   );
 }
 
-export function Page({ page, children }: { page: Page; children: ReactNode }) {
+export function Page({ page, children }: { page: PageId; children: ReactNode }) {
   const { heading, icon, mode, description } = pages[page];
   return (
     <main>

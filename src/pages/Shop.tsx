@@ -28,15 +28,16 @@ export function Shop({ balance, collection, onEquip }: ShopProps) {
           const owned = ownsBoard(collection, board.id);
           const shortfall = owned ? 0 : Math.max(0, board.price - balance);
           const action = equipped ? 'Equipped' : owned ? 'Equip' : shortfall ? `Need ${shortfall} more XP` : 'Buy & equip';
+          const canBuy = !owned && shortfall === 0;
+          const buttonLabel = `${board.name}, ${action}${canBuy ? ` for ${board.price} XP` : ''}`;
           return (
             <article key={board.id} className="panel board-card" aria-labelledby={`title-${board.id}`}>
               <BoardFrame board={board.id} preview />
               <div className="board-card-info">
                 <h3 id={`title-${board.id}`}>{board.name}</h3>
                 <p>{board.id === 'classic' ? 'Starter board' : owned ? 'Owned' : <><Pixel name="coin" size={16} /> {board.price} XP</>}</p>
-                <button type="button" className={owned || shortfall ? 'secondary-btn' : 'primary-btn'}
-                  aria-label={`${board.name}, ${action}${!owned && !shortfall ? ` for ${board.price} XP` : ''}`}
-                  aria-disabled={equipped || undefined} disabled={shortfall > 0}
+                <button type="button" className={canBuy ? 'primary-btn' : 'secondary-btn'}
+                  aria-label={buttonLabel} aria-disabled={equipped || undefined} disabled={shortfall > 0}
                   onClick={() => onEquip(board)}>
                   {equipped && <Icon name="check" size={16} />} {action}
                 </button>

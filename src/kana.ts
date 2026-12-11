@@ -4,13 +4,19 @@ export type Script = (typeof scripts)[number];
 export const deckIds = [...scripts, 'mixed'] as const;
 export type Deck = (typeof deckIds)[number];
 
-export type Kana = {
+const deckIdSet = new Set<unknown>(deckIds);
+
+export function isDeck(value: unknown): value is Deck {
+  return deckIdSet.has(value);
+}
+
+export interface Kana {
   id: string;
   romaji: string;
   katakana: string;
   hiragana?: string;
   alternate?: string;
-};
+}
 
 function sharedKana(id: string, hiragana: string, katakana: string): Kana {
   if (id === 'di') return { id, romaji: 'ji', hiragana, katakana, alternate: 'di' };
@@ -18,14 +24,29 @@ function sharedKana(id: string, hiragana: string, katakana: string): Kana {
   return { id, romaji: id, hiragana, katakana };
 }
 
+function makeGroup<Id extends string>(id: Id, name: string, label: string, chart: readonly (readonly (Kana | null)[])[]) {
+  const items = chart.flat().filter((item): item is Kana => item !== null);
+  return {
+    id,
+    name,
+    label,
+    chart,
+    kana: items,
+    romajiList: items.map(item => item.romaji).join(', '),
+  };
+}
+
 // Basic gojūon in modern dictionary order. Spaces mark unused chart cells.
-function rowGroup<Id extends string>(id: Id, name: string, label: string,
+function rowGroup<Id extends string>(
+  id: Id,
+  name: string,
+  label: string,
   ...rows: [readings: string, hiragana: string, katakana: string][]
 ) {
-  const chart = rows.map(([readings, hira, kata]) => readings.split(' ').map((romaji, i) =>
-    romaji === '-' ? null : sharedKana(romaji, hira[i], kata[i])
-  ));
-  return { id, name, label, chart, kana: chart.flat().filter(item => item !== null) };
+  const chart = rows.map(([readings, hira, kata]) =>
+    readings.split(' ').map((romaji, i) => (romaji === '-' ? null : sharedKana(romaji, hira[i], kata[i]))),
+  );
+  return makeGroup(id, name, label, chart);
 }
 
 const basic = [
@@ -51,21 +72,17 @@ const voiced = [
 
 function comboRow(prefix: string, hira: string, kata: string): Kana[] {
   return ['a', 'u', 'o'].map((vowel, index) =>
-    sharedKana(prefix + vowel, hira + 'ゃゅょ'[index], kata + 'ャュョ'[index])
+    sharedKana(prefix + vowel, hira + 'ゃゅょ'[index], kata + 'ャュョ'[index]),
   );
 }
 
-function comboGroup<Id extends string>(id: Id, name: string, label: string, chart: Kana[][]) {
-  return { id, name, label, chart, kana: chart.flat() };
-}
-
 const combos = [
-  comboGroup('yoon-basic', 'Yōon with basic kana', 'Yōon', [
+  makeGroup('yoon-basic', 'Yōon with basic kana', 'Yōon', [
     comboRow('ky', 'き', 'キ'), comboRow('sh', 'し', 'シ'), comboRow('ch', 'ち', 'チ'),
     comboRow('ny', 'に', 'ニ'), comboRow('hy', 'ひ', 'ヒ'), comboRow('my', 'み', 'ミ'),
     comboRow('ry', 'り', 'リ'),
   ]),
-  comboGroup('yoon-voiced', 'Yōon with marked kana', 'Marked', [
+  makeGroup('yoon-voiced', 'Yōon with marked kana', 'Marked', [
     comboRow('gy', 'ぎ', 'ギ'), comboRow('j', 'じ', 'ジ'), comboRow('by', 'び', 'ビ'), comboRow('py', 'ぴ', 'ピ'),
   ]),
 ] as const;
@@ -79,42 +96,76 @@ const loanwordPairs = [
   ['tu', 'トゥ'], ['du', 'ドゥ'], ['tyu', 'テュ'], ['fyu', 'フュ'],
   ['vu', 'ヴ'], ['va', 'ヴァ'], ['vi', 'ヴィ'], ['ve', 'ヴェ'], ['vo', 'ヴォ'], ['vyu', 'ヴュ'],
   ['kwa', 'クァ'], ['kwi', 'クィ'], ['kwe', 'クェ'], ['kwo', 'クォ'], ['gwa', 'グァ'],
-];
+] as const;
 
 const loanwordKana: Kana[] = loanwordPairs.map(([romaji, katakana]) => ({
-  id: `loan-${romaji}`, romaji, katakana,
+  id: `loan-${romaji}`,
+  romaji,
+  katakana,
 }));
+
 const loanwords = [
-  comboGroup('loanwords', 'Katakana loanword sounds', 'Loans', Array.from(
-    { length: Math.ceil(loanwordKana.length / 5) }, (_, index) => loanwordKana.slice(index * 5, index * 5 + 5),
+  makeGroup('loanwords', 'Katakana loanword sounds', 'Loans', Array.from(
+    { length: Math.ceil(loanwordKana.length / 5) },
+    (_, index) => loanwordKana.slice(index * 5, index * 5 + 5),
   )),
 ] as const;
 
+function makeSection<
+  Id extends string,
+  Groups extends readonly { id: string; chart: readonly (readonly (Kana | null)[])[] }[],
+>(id: Id, name: string, columns: 3 | 5, sectionGroups: Groups) {
+  return {
+    id,
+    name,
+    columns,
+    groups: sectionGroups,
+    cells: sectionGroups.flatMap(group => group.chart.flat()),
+  };
+}
+
 export const kanaSections = [
-  { id: 'basic', name: 'Basic kana', columns: 5, groups: basic },
-  { id: 'voiced', name: 'Dakuten and handakuten', columns: 5, groups: voiced },
-  { id: 'yoon', name: 'Yōon combinations', columns: 3, groups: combos },
-  { id: 'loanwords', name: 'Katakana loanword sounds', columns: 5, groups: loanwords },
+  makeSection('basic', 'Basic kana', 5, basic),
+  makeSection('voiced', 'Dakuten and handakuten', 5, voiced),
+  makeSection('yoon', 'Yōon combinations', 3, combos),
+  makeSection('loanwords', 'Katakana loanword sounds', 5, loanwords),
 ] as const;
+
 export type Group = (typeof kanaSections)[number]['groups'][number]['id'];
 export type GroupSelection = readonly [Group, ...Group[]];
 
 export const basicGroups: GroupSelection = [basic[0].id, ...basic.slice(1).map(group => group.id)];
-export const allGroups: GroupSelection = [...basicGroups, ...voiced.map(group => group.id),
-  ...combos.map(group => group.id), ...loanwords.map(group => group.id)];
+export const basicGroupSet = new Set<Group>(basicGroups);
+export const allGroups: GroupSelection = [
+  ...basicGroups,
+  ...voiced.map(group => group.id),
+  ...combos.map(group => group.id),
+  ...loanwords.map(group => group.id),
+];
+
+const allGroupSet = new Set<unknown>(allGroups);
+const hiraganaGroups: readonly Group[] = allGroups.filter(group => group !== 'loanwords');
+
 export const groups = [...basic, ...voiced, ...combos, ...loanwords];
 export const kana = groups.flatMap(group => group.kana);
 
 export function isGroup(value: unknown): value is Group {
-  return allGroups.some(group => group === value);
+  return allGroupSet.has(value);
 }
 
 export function groupsForDeck(deck: Deck): readonly Group[] {
-  return deck === 'hiragana' ? allGroups.filter(group => group !== 'loanwords') : allGroups;
+  return deck === 'hiragana' ? hiraganaGroups : allGroups;
+}
+
+export function normalizeGroups(deck: Deck, selection: readonly Group[]): GroupSelection | null {
+  const selected = new Set(selection);
+  const [first, ...rest] = groupsForDeck(deck).filter(group => selected.has(group));
+  return first === undefined ? null : [first, ...rest];
 }
 
 export function selectedKana(selection: readonly Group[]): Kana[] {
-  return groups.flatMap(group => selection.includes(group.id) ? group.kana : []);
+  const selected = new Set(selection);
+  return groups.flatMap(group => (selected.has(group.id) ? group.kana : []));
 }
 
 export const byKanaId = new Map(kana.map(item => [item.id, item]));

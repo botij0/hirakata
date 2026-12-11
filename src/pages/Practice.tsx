@@ -5,7 +5,7 @@ import { PanelHeading } from '../components/ArcadeLayout';
 import { deckIds, decks } from '../kana';
 import type { Deck, Group } from '../kana';
 import { isCorrectAnswer, practiceModes } from '../game';
-import type { Answer, PracticeMode, Run } from '../game';
+import type { Answer, PracticeMode, PracticeSelection, Run } from '../game';
 import { PracticeGroups } from './PracticeGroups';
 import { Quiz } from './Quiz';
 import type { BoardId } from '../shop';
@@ -13,19 +13,20 @@ import type { BoardId } from '../shop';
 interface PracticeProps {
   run: Run | null;
   board: BoardId;
-  deck: Deck;
-  groups: readonly Group[];
-  mode: PracticeMode;
+  selection: PracticeSelection;
   onAnswer: (choice: Answer) => void;
   onAdvance: () => void;
-  onSelectDeck: (deck: Deck) => void;
-  onSelectGroups: (groups: readonly Group[]) => void;
-  onSelectMode: (mode: PracticeMode) => void;
+  onSelectPractice: (patch: Partial<PracticeSelection>) => void;
 }
 
-function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }:
-  Pick<PracticeProps, 'deck' | 'groups' | 'onSelectDeck' | 'onSelectGroups'>
-) {
+interface PracticeDeckProps {
+  deck: Deck;
+  groups: readonly Group[];
+  onSelectDeck: (deck: Deck) => void;
+  onSelectGroups: (groups: readonly Group[]) => void;
+}
+
+function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }: PracticeDeckProps) {
   return (
     <section className="panel deck-panel">
       <PanelHeading icon={<Icon name="deck" size={21} />}>Practice deck</PanelHeading>
@@ -33,7 +34,7 @@ function PracticeDeck({ deck: activeDeck, groups, onSelectDeck, onSelectGroups }
         {deckIds.map(id => {
           const deck = decks[id];
           return (
-            <button key={id} className={`deck-option ${id}`} data-deck={id} aria-pressed={id === activeDeck}
+            <button key={id} type="button" className={`deck-option ${id}`} aria-pressed={id === activeDeck}
               onClick={() => onSelectDeck(id)}>
               <span className="deck-symbol" lang="ja">{deck.symbol}</span>
               <span className="deck-details">
@@ -75,9 +76,8 @@ function SessionStats({ run }: { run: Run }) {
   );
 }
 
-export function Practice({
-  run, board, deck, groups, mode, onAnswer, onAdvance, onSelectDeck, onSelectGroups, onSelectMode,
-}: PracticeProps) {
+export function Practice({ run, board, selection, onAnswer, onAdvance, onSelectPractice }: PracticeProps) {
+  const { deck, groups, mode } = selection;
   const boardRef = useRef<HTMLDivElement>(null);
   const nextButtonRef = useRef<HTMLButtonElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -86,8 +86,7 @@ export function Practice({
   useLayoutEffect(() => {
     if (pendingFocus.current === 'next') {
       (nextButtonRef.current ?? boardRef.current)?.focus({ preventScroll: true });
-    }
-    if (pendingFocus.current === 'question') {
+    } else if (pendingFocus.current === 'question') {
       (nextButtonRef.current ?? inputRef.current ?? boardRef.current)?.focus({ preventScroll: true });
     }
     pendingFocus.current = null;
@@ -111,9 +110,8 @@ export function Practice({
 
   function chooseMode(nextMode: PracticeMode) {
     if (nextMode !== mode && nextMode === 'typing' && run) pendingFocus.current = 'question';
-    onSelectMode(nextMode);
+    onSelectPractice({ mode: nextMode });
   }
-
 
   return (
     <div className="practice-layout">
@@ -137,7 +135,12 @@ export function Practice({
         )}
       </div>
       <aside>
-        <PracticeDeck deck={deck} groups={groups} onSelectDeck={onSelectDeck} onSelectGroups={onSelectGroups} />
+        <PracticeDeck
+          deck={deck}
+          groups={groups}
+          onSelectDeck={nextDeck => onSelectPractice({ deck: nextDeck })}
+          onSelectGroups={nextGroups => onSelectPractice({ groups: nextGroups })}
+        />
         {run && <SessionStats run={run} />}
       </aside>
     </div>
