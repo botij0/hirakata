@@ -12,7 +12,7 @@ export function BoardFrame(props: BoardFrameProps) {
   return (
     <div className={preview ? 'character-board board-preview' : 'character-board'} data-board={board}
       {...(preview ? { 'aria-hidden': true } : {
-        id: 'round-focus', tabIndex: -1, ref: props.boardRef, 'aria-label': props.label,
+        tabIndex: -1, ref: props.boardRef, 'aria-label': props.label,
       })}>
       <i className="corner tl" /><i className="corner tr" /><i className="corner bl" /><i className="corner br" />
       {(preview || board !== 'classic') && (

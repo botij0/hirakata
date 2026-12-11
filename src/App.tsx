@@ -1,10 +1,10 @@
 import { useEffect, useLayoutEffect, useState, useSyncExternalStore } from 'react';
 import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router';
 import { Header, Page } from './components/ArcadeLayout';
-import { advance, answer, selectPractice } from './game';
-import type { Answer, Game, PracticeMode } from './game';
+import { advance, answer, getPracticeSelection, selectPractice } from './game';
+import type { Answer, Game, PracticeSelection } from './game';
 import { loadGame, subscribeToGame, updateGame } from './gameStorage';
-import type { Deck, Group, Script } from './kana';
+import type { Script } from './kana';
 import { Practice } from './pages/Practice';
 import { KanaChart } from './pages/KanaChart';
 import { Progress } from './pages/Progress';
@@ -16,10 +16,8 @@ export function App() {
   const game = useSyncExternalStore(subscribeToGame, loadGame);
   const [chartScript, setChartScript] = useState<Script>(game.run.deck === 'katakana' ? 'katakana' : 'hiragana');
   const { pathname } = useLocation();
-  const deck = game.paused?.deck ?? game.run.deck;
-  const groups = game.paused ? [] : game.run.groups;
-  const mode = game.paused?.mode ?? game.run.mode;
   const navigate = useNavigate();
+  const selection = getPracticeSelection(game);
   const balance = availableXp(game);
 
   // Save new players and migrated games before their first interaction.
@@ -32,31 +30,25 @@ export function App() {
   }
 
   function updateDisplayedRun(change: (current: Game) => Game) {
-    updateGame(current => current.run === game.run ? change(current) : current);
+    updateGame(current => (current.run === game.run ? change(current) : current));
   }
 
   function submitAnswer(attempt: Answer) {
     updateDisplayedRun(current => {
       const next = answer(current, attempt);
-      if (next !== current && current.sound && attempt.kind !== 'skip' && next.run.feedback) chime(next.run.feedback.correct);
+      if (next !== current && current.sound && attempt.kind !== 'skip' && next.run.feedback) {
+        chime(next.run.feedback.correct);
+      }
       return next;
     });
   }
 
-  function chooseDeck(nextDeck: Deck) {
-    updateGame(current => selectPractice(current, { deck: nextDeck, groups, mode }));
-  }
-
-  function chooseGroups(nextGroups: readonly Group[]) {
-    updateGame(current => selectPractice(current, { deck, groups: nextGroups, mode }));
-  }
-
-  function chooseMode(nextMode: PracticeMode) {
-    updateGame(current => selectPractice(current, { deck, groups, mode: nextMode }));
+  function changePractice(patch: Partial<PracticeSelection>) {
+    updateGame(current => selectPractice(current, { ...getPracticeSelection(current), ...patch }));
   }
 
   function practiceScript(script: Script) {
-    chooseDeck(script);
+    changePractice({ deck: script });
     void navigate('/practice');
   }
 
@@ -66,9 +58,14 @@ export function App() {
       <Routes>
         <Route path="/practice" element={
           <Page page="practice">
-            <Practice run={game.paused ? null : game.run} board={game.boards.equipped} deck={deck} groups={groups} mode={mode}
-              onAnswer={submitAnswer} onAdvance={() => updateDisplayedRun(advance)}
-              onSelectDeck={chooseDeck} onSelectGroups={chooseGroups} onSelectMode={chooseMode} />
+            <Practice
+              run={game.paused ? null : game.run}
+              board={game.boards.equipped}
+              selection={selection}
+              onAnswer={submitAnswer}
+              onAdvance={() => updateDisplayedRun(advance)}
+              onSelectPractice={changePractice}
+            />
           </Page>
         } />
         <Route path="/chart" element={
@@ -83,8 +80,11 @@ export function App() {
         } />
         <Route path="/shop" element={
           <Page page="shop">
-            <Shop balance={balance} collection={game.boards}
-              onEquip={board => updateGame(current => equipBoard(current, board))} />
+            <Shop
+              balance={balance}
+              collection={game.boards}
+              onEquip={board => updateGame(current => equipBoard(current, board))}
+            />
           </Page>
         } />
         <Route path="*" element={<Navigate to="/practice" replace />} />

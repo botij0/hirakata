@@ -4,15 +4,21 @@ import { Icon } from './Icons';
 type Theme = 'light' | 'dark';
 
 const darkPreference = '(prefers-color-scheme: dark)';
+const themeStorageKey = 'kana-arcade-theme';
+let darkMediaQuery: MediaQueryList | undefined;
+
+function getDarkMediaQuery(): MediaQueryList {
+  return (darkMediaQuery ??= window.matchMedia(darkPreference));
+}
 
 function subscribeToSystemTheme(onChange: () => void) {
-  const media = window.matchMedia(darkPreference);
+  const media = getDarkMediaQuery();
   media.addEventListener('change', onChange);
   return () => media.removeEventListener('change', onChange);
 }
 
 function systemPrefersDark() {
-  return window.matchMedia(darkPreference).matches;
+  return getDarkMediaQuery().matches;
 }
 
 function readTheme(): Theme | null {
@@ -30,7 +36,7 @@ export function ThemeToggle() {
     document.documentElement.dataset.theme = next;
     setTheme(next);
     try {
-      localStorage.setItem('kana-arcade-theme', next);
+      localStorage.setItem(themeStorageKey, next);
     } catch { /* The theme can still change if storage is unavailable. */ }
   }
 

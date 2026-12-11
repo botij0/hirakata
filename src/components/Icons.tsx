@@ -42,7 +42,6 @@ const paths = {
   ),
   skip: <path d="m5 6 9 6-9 6zM18 6v12" />,
   arrow: <path d="M4 12h15m-6-6 6 6-6 6" />,
-  restart: <path d="M4 11a8 8 0 1 1 1.5 6M4 5v6h6" />,
   search: (
     <>
       <circle cx="10.5" cy="10.5" r="6.5" />
@@ -115,13 +114,52 @@ const sprites = {
   },
 };
 
-export function Pixel({ name, size }: { name: keyof typeof sprites; size: number }) {
-  const { palette, rows }: { palette: Record<string, string>; rows: string[] } = sprites[name];
+type SpriteName = keyof typeof sprites;
+
+interface CompiledSprite {
+  width: number;
+  height: number;
+  layers: { color: string; d: string }[];
+}
+
+function compileSprite({ palette, rows }: { palette: Record<string, string>; rows: readonly string[] }): CompiledSprite {
+  const byColor = new Map<string, string[]>();
+  for (let y = 0; y < rows.length; y++) {
+    const row = rows[y];
+    let x = 0;
+    while (x < row.length) {
+      const color = palette[row[x]];
+      if (!color) {
+        x++;
+        continue;
+      }
+      let end = x + 1;
+      while (end < row.length && palette[row[end]] === color) end++;
+      const width = end - x;
+      const segments = byColor.get(color) ?? [];
+      segments.push(`M${x} ${y}h${width}v1h-${width}z`);
+      byColor.set(color, segments);
+      x = end;
+    }
+  }
+  return {
+    width: rows[0].length,
+    height: rows.length,
+    layers: [...byColor.entries()].map(([color, segments]) => ({ color, d: segments.join('') })),
+  };
+}
+
+const compiledSprites = Object.fromEntries(
+  (Object.keys(sprites) as SpriteName[]).map(name => [name, compileSprite(sprites[name])]),
+) as Record<SpriteName, CompiledSprite>;
+
+export function Pixel({ name, size }: { name: SpriteName; size: number }) {
+  const { width, height, layers } = compiledSprites[name];
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${rows[0].length} ${rows.length}`}
+    <svg width={size} height={size} viewBox={`0 0 ${width} ${height}`}
       shapeRendering="crispEdges" aria-hidden="true">
-      {rows.map((row, y) => [...row].map((cell, x) =>
-        palette[cell] && <rect key={`${x}-${y}`} x={x} y={y} width="1" height="1" fill={palette[cell]} />
+      {layers.map(({ color, d }) => (
+        <path key={color} d={d} fill={color} />
       ))}
     </svg>
   );
